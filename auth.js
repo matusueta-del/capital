@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'capital-biometric-v1';
-  const TIMEOUT = 10000;
+  const TIMEOUT = 30000;
 
   let locked = false;
   let hiddenAt = 0;
