@@ -1,4 +1,4 @@
-const CACHE = 'capital-v4';
+const CACHE = 'capital-v5';
 
 const FILES = [
   './',
@@ -7,7 +7,8 @@ const FILES = [
   './app.js',
   './auth.js',
   './manifest.json',
-  './icon.png'
+  './icon.png',
+  './logo-tt.png'
 ];
 
 const EXCEL =
