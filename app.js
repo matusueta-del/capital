@@ -1426,3 +1426,495 @@ render = function() {
 
   renderBeforeQuote();
 };
+
+/* CAPITTAL MIDNIGHT
+   Reportes financieros mensuales */
+
+let reportMonth = today().slice(0,7);
+
+const reportMonths = [
+  'Enero','Febrero','Marzo',
+  'Abril','Mayo','Junio',
+  'Julio','Agosto','Septiembre',
+  'Octubre','Noviembre','Diciembre'
+];
+
+function reportShift(month,offset) {
+  const d = new Date(month+'-01T12:00:00Z');
+  d.setUTCMonth(d.getUTCMonth()+offset);
+  return iso(d).slice(0,7);
+}
+
+function reportLabel(month) {
+  return reportMonths[Number(month.slice(5,7))-1]
+    +' '+month.slice(0,4);
+}
+
+function reportActualDate(c) {
+  if(c.paidDate)return c.paidDate;
+
+  const movement = state.movements
+    .slice().reverse().find(m=>
+      m.type==='Cobro' && m.ref===c.id
+    );
+
+  return movement?.date || '';
+}
+
+function reportDate(c) {
+  return reportActualDate(c) || creditDate(c);
+}
+
+function reportData(month) {
+
+  const paid = state.checks.filter(c=>
+    c.status==='Cobrado' &&
+    reportDate(c).slice(0,7)===month
+  );
+
+  const projected = state.checks.filter(c=>
+    pending(c) &&
+    creditDate(c).slice(0,7)===month
+  );
+
+  const estimated = paid.filter(c=>
+    !reportActualDate(c)
+  );
+
+  return {
+    paid,
+    projected,
+    estimated,
+    profit:sum(paid,gain),
+    confirmedProfit:sum(
+      paid.filter(c=>reportActualDate(c)),gain
+    ),
+    estimatedProfit:sum(estimated,gain),
+    futureProfit:sum(projected,gain),
+    recovered:sum(paid,c=>c.cost),
+    credited:sum(paid,c=>c.amount)
+  };
+}
+
+function reportChart(month) {
+
+  const data = Array.from({length:6},(_,i)=>{
+    const m = reportShift(month,i-5);
+
+    return {
+      month:m,
+      value:reportData(m).profit
+    };
+  });
+
+  const max = Math.max(
+    1,...data.map(d=>Math.abs(d.value))
+  );
+
+  return `
+    <div style="
+      display:flex;
+      align-items:flex-end;
+      gap:8px;
+      height:170px;
+      padding-top:12px;
+    ">
+      ${data.map((d,i)=>`
+        <div style="
+          flex:1;
+          min-width:0;
+          text-align:center;
+        ">
+          <small style="
+            font-size:9px;
+            white-space:nowrap;
+          ">
+            ${(d.value/1000).toLocaleString(
+              'es-AR',
+              {maximumFractionDigits:0}
+            )}k
+          </small>
+
+          <div style="
+            height:120px;
+            display:flex;
+            align-items:flex-end;
+            justify-content:center;
+            margin:6px 0;
+          ">
+            <div style="
+              width:70%;
+              height:${Math.max(
+                2,Math.abs(d.value)/max*120
+              )}px;
+              border-radius:5px 5px 0 0;
+              background:${d.value<0
+                ?'#ef7777'
+                :i===5?'#58b9dc':'#505861'};
+            "></div>
+          </div>
+
+          <small>
+            ${reportMonths[
+              Number(d.month.slice(5,7))-1
+            ].slice(0,3)}
+          </small>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderReports() {
+
+  const r = reportData(reportMonth);
+
+  const previousMonth =
+    reportShift(reportMonth,-1);
+
+  const previous =
+    reportData(previousMonth).profit;
+
+  const difference =
+    round(r.profit-previous);
+
+  const percentage = previous>0
+    ? (difference/previous*100).toFixed(1)+'%'
+    : 'Sin base comparable';
+
+  const year = reportMonth.slice(0,4);
+
+  const annual = state.checks.filter(c=>
+    c.status==='Cobrado' &&
+    reportDate(c).slice(0,4)===year &&
+    reportDate(c).slice(0,7)<=reportMonth
+  );
+
+  const annualProfit = sum(annual,gain);
+
+  const annualEstimated = sum(
+    annual.filter(c=>!reportActualDate(c)),
+    gain
+  );
+
+  const average =
+    annualProfit/Number(reportMonth.slice(5,7));
+
+  main.innerHTML = `
+
+    <h2>Reportes</h2>
+
+    <section>
+      <small>PERÍODO SELECCIONADO</small>
+
+      <div style="
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:8px;
+      ">
+        <button id="reportPrev"
+          style="width:44px;flex:none">
+          ‹
+        </button>
+
+        <h3 style="
+          text-align:center;
+          flex:1;
+          margin:0;
+        ">
+          ${reportLabel(reportMonth)}
+        </h3>
+
+        <button id="reportNext"
+          style="width:44px;flex:none">
+          ›
+        </button>
+      </div>
+
+      <input type="month"
+        id="reportSelect"
+        value="${reportMonth}">
+    </section>
+
+    <section>
+      <small>GANANCIA REALIZADA DEL MES</small>
+
+      <h2 class="positive">
+        ${money(r.profit)}
+      </h2>
+
+      <small>
+        Utilidad de cheques cobrados
+      </small>
+
+      ${r.estimated.length?`
+        <p style="font-size:12px">
+          Incluye ${r.estimated.length}
+          cobros históricos con fecha estimada.
+        </p>
+
+        <p>
+          Con fecha registrada:
+          ${money(r.confirmedProfit)}
+          <br>
+          Histórica estimada:
+          ${money(r.estimatedProfit)}
+        </p>
+      `:''}
+
+      <hr>
+
+      <p>
+        Cheques cobrados:
+        <strong>${r.paid.length}</strong>
+      </p>
+
+      <small>Capital recuperado</small>
+      <h3>${money(r.recovered)}</h3>
+
+      <small>Total acreditado</small>
+      <h3>${money(r.credited)}</h3>
+
+      <hr>
+
+      <small>
+        COMPARACIÓN CON EL MES ANTERIOR
+      </small>
+
+      <h3 style="color:${
+        difference>=0?'#58b9dc':'#ef7777'
+      }">
+        ${difference>=0?'+':''}
+        ${money(difference)}
+      </h3>
+
+      <p>
+        ${difference>0&&previous>0?'+':''}
+        ${percentage}
+      </p>
+
+      <small>
+        ${reportLabel(previousMonth)}:
+        ${money(previous)}
+      </small>
+    </section>
+
+    <section>
+      <small>GANANCIA PENDIENTE DEL MES</small>
+
+      <h2 class="gold">
+        ${money(r.futureProfit)}
+      </h2>
+
+      <p>
+        ${r.projected.length}
+        cheques pendientes de cobro
+      </p>
+
+      <hr>
+
+      <small>
+        GANANCIA TOTAL PROYECTADA DEL MES
+      </small>
+
+      <h2 class="positive">
+        ${money(r.profit+r.futureProfit)}
+      </h2>
+    </section>
+
+    <section>
+      <h3>Evolución de ganancias</h3>
+
+      ${reportChart(reportMonth)}
+
+      <small>
+        Últimos 6 meses · Miles de pesos
+        · Incluye fechas históricas estimadas
+      </small>
+    </section>
+
+    <section>
+      <small>
+        ACUMULADO ${year} HASTA
+        ${reportMonths[
+          Number(reportMonth.slice(5,7))-1
+        ].toUpperCase()}
+      </small>
+
+      <h2 class="positive">
+        ${money(annualProfit)}
+      </h2>
+
+      <p>
+        ${annual.length} cheques cobrados
+      </p>
+
+      ${annualEstimated!==0?`
+        <small>
+          Incluye ${money(annualEstimated)}
+          de utilidad histórica estimada.
+        </small>
+      `:''}
+
+      <hr>
+
+      <small>PROMEDIO MENSUAL</small>
+
+      <h3 class="gold">
+        ${money(average)}
+      </h3>
+    </section>
+
+    <h3>Detalle de ganancias</h3>
+
+    ${r.paid.slice().sort((a,b)=>
+      reportDate(b).localeCompare(reportDate(a))
+    ).map(c=>`
+      <section>
+        <small>
+          ${fmt(reportDate(c))}
+          ${!reportActualDate(c)
+            ?' · Fecha estimada':''}
+        </small>
+
+        <h3>${esc(c.name)}</h3>
+
+        <small>Utilidad</small>
+
+        <h3 class="positive">
+          ${money(gain(c))}
+        </h3>
+
+        <p>
+          Nominal: ${money(c.amount)}<br>
+          Capital: ${money(c.cost)}
+        </p>
+      </section>
+    `).join('')||
+    '<p>No hay cobros en este período.</p>'}
+
+    <button id="reportExport">
+      Exportar reporte mensual
+    </button>
+
+    <p style="text-align:center">
+      <small>
+        CAPITTAL · PRIVATE FINANCE
+      </small>
+    </p>
+  `;
+
+  document.querySelector('#reportPrev')
+    .onclick=()=>{
+      reportMonth=reportShift(reportMonth,-1);
+      renderReports();
+    };
+
+  document.querySelector('#reportNext')
+    .onclick=()=>{
+      reportMonth=reportShift(reportMonth,1);
+      renderReports();
+    };
+
+  document.querySelector('#reportSelect')
+    .onchange=e=>{
+      if(/^\d{4}-\d{2}$/.test(e.target.value)){
+        reportMonth=e.target.value;
+        renderReports();
+      }
+    };
+
+  document.querySelector('#reportExport')
+    .onclick=()=>exportReport();
+}
+
+function exportReport() {
+
+  const r = reportData(reportMonth);
+
+  const q = v => '"'+String(v??'')
+    .replace(/^[=+@-]/,"'$&")
+    .replaceAll('"','""')+'"';
+
+  const num = v =>
+    Number(v).toFixed(2).replace('.',',');
+
+  const rows = [
+    ['CAPITTAL - REPORTE MENSUAL'],
+    ['Periodo',reportLabel(reportMonth)],
+    ['Ganancia realizada',num(r.profit)],
+    ['Ganancia con fecha registrada',
+      num(r.confirmedProfit)],
+    ['Ganancia historica estimada',
+      num(r.estimatedProfit)],
+    ['Ganancia pendiente',num(r.futureProfit)],
+    ['Ganancia total proyectada',
+      num(r.profit+r.futureProfit)],
+    ['Capital recuperado',num(r.recovered)],
+    ['Total acreditado',num(r.credited)],
+    ['Cheques cobrados',r.paid.length],
+    [],
+    [
+      'Referencia','Cheque','Fecha',
+      'Tipo de fecha','Estado',
+      'Nominal','Capital','Ganancia'
+    ]
+  ];
+
+  r.paid.forEach(c=>rows.push([
+    c.name,
+    c.number,
+    fmt(reportDate(c)),
+    reportActualDate(c)
+      ?'Registrada':'Estimada',
+    'Cobrado',
+    num(c.amount),
+    num(c.cost),
+    num(gain(c))
+  ]));
+
+  r.projected.forEach(c=>rows.push([
+    c.name,
+    c.number,
+    fmt(creditDate(c)),
+    'Proyectada',
+    'En cartera',
+    num(c.amount),
+    num(c.cost),
+    num(gain(c))
+  ]));
+
+  download(
+    'CAPITTAL-Reporte-'+reportMonth+'.csv',
+    '\ufeff'+rows.map(row=>
+      row.map(q).join(';')
+    ).join('\n'),
+    'text/csv;charset=utf-8'
+  );
+}
+
+const renderBeforeReports = render;
+
+render = function() {
+
+  if(tab==='Reportes'){
+    renderReports();
+  }else{
+    renderBeforeReports();
+  }
+
+  nav.innerHTML = [
+    'Inicio','Cartera','Reportes',
+    'Simular','Agenda','Ajustes'
+  ].map(t=>`
+    <button data-tab="${t}"
+      class="${
+        tab===t ||
+        (tab==='Nuevo'&&t==='Inicio')
+        ?'active':''
+      }">
+      ${t}
+    </button>
+  `).join('');
+};
