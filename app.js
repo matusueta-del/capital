@@ -436,7 +436,7 @@ async function importExcel(e){
     const ws=wb.Sheets['Hoja2'];
     if(!ws)throw Error('No se encontró Hoja2.');
 
-    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,blankrows:true});
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,range:"A1:I1000",defval:null,blankrows:true});
     const balance=Number(ws.E2?.v);
     if(!Number.isFinite(balance))throw Error('Saldo E2 inválido.');
 
