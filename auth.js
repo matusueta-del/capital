@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'capital-biometric-v1';
-  const TIMEOUT = 30000;
+  const TIMEOUT = 10000;
 
   let locked = false;
   let hiddenAt = 0;
@@ -122,7 +122,7 @@
 
     screen.innerHTML = `
       <div class="lock-brand">
-        <h1>CAPITAL</h1>
+        <h1>CAPITTAL</h1>
         <small>PRIVATE FINANCE</small>
       </div>
 
@@ -141,7 +141,7 @@
           M33 68Q50 82 67 68"/>
         </svg>
 
-        <h2>CAPITAL bloqueado</h2>
+        <h2>CAPITTAL bloqueado</h2>
         <p>Verificá tu identidad para continuar</p>
 
         <button id="capital-unlock">
