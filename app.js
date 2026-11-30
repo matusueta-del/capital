@@ -1,2 +1,545 @@
-const main=document.querySelector('#main'),nav=document.querySelector('#nav');let data=[],tab='Inicio',edit=null,db;const money=n=>Number(n).toLocaleString('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2});const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const today=()=>new Date().toLocaleDateString('en-CA');const fmt=s=>s?.split('-').reverse().join('/');const sum=(a,f)=>a.reduce((s,c)=>s+f(c),0);const gain=c=>c.amount-c.cost;const open=indexedDB.open('capital',1);open.onupgradeneeded=()=>open.result.createObjectStore('records');open.onerror=()=>main.textContent='No se pudo abrir el almacenamiento local.';open.onsuccess=()=>{db=open.result;let r=db.transaction('records').objectStore('records').get('checks');r.onsuccess=()=>{data=r.result||[];render()}};function save(next){return new Promise((resolve,reject)=>{let t=db.transaction('records','readwrite');t.objectStore('records').put(next,'checks');t.oncomplete=()=>{data=next;resolve()};t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}async function update(next){try{await save(next);render()}catch(e){alert('No se guardaron los cambios. '+e)}}function go(t){tab=t;edit=null;render()}function card(label,value){return `<section><small>${label}</small><h3 class="gold">${value}</h3></section>`}function render(){nav.innerHTML=['Inicio','Cartera','Nuevo','Simular','Agenda','Ajustes'].map(t=>`<button data-tab="${t}">${t}</button>`).join('');let pending=data.filter(c=>c.status==='En cartera'),paid=data.filter(c=>c.status==='Cobrado');if(tab==='Inicio'){main.innerHTML=`<section><small>Capital colocado</small><h2>${money(sum(pending,c=>c.cost))}</h2><hr><small>Pendiente de cobro</small><h2 class="gold">${money(sum(pending,c=>c.amount))}</h2></section><div class="grid">${card('Ganancia cobrada',money(sum(paid,gain)))}${card('Ganancia proyectada',money(sum(pending,gain)))}${card('Cheques en cartera',pending.length)}${card('Capital en riesgo (rechazados)',money(sum(data.filter(c=>c.status==='Rechazado'),c=>c.cost)))}</div><h3>Próximos cobros</h3>${pending.sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5).map(c=>`<section>${esc(c.name)} · ${fmt(c.due)}<h3>${money(c.amount)}</h3></section>`).join('')||'<p>Sin operaciones pendientes.</p>'}<button data-tab="Nuevo">+ Nueva operación</button>`}else if(tab==='Cartera'||tab==='Agenda'){let list=tab==='Agenda'?pending.slice().sort((a,b)=>a.due.localeCompare(b.due)):data.slice().reverse();main.innerHTML=`<h2>${tab}</h2>`+(list.map(c=>`<section><small>${esc(c.status)} · ${fmt(c.due)}</small><h3>${esc(c.name)} · ${money(c.amount)}</h3><p>Cheque: ${esc(c.number)} · CUIT: ${esc(c.cuit)}<br>Compra: ${fmt(c.start)} · Banco: ${esc(c.bank)}<br>Pagado: ${money(c.cost)} · Tasa: ${c.rate}% / 30 días<br>Ganancia bruta: ${money(gain(c))}</p><div class="row"><button data-edit="${c.id}">Editar</button><button data-status="${c.id}">Estado</button><button class="danger" data-delete="${c.id}">Eliminar</button></div></section>`).join('')||'<p>No hay cheques.</p>')}else if(tab==='Nuevo'||tab==='Simular'){let c=edit||{};main.innerHTML=`<h2>${tab==='Simular'?'Simulador':edit?'Editar cheque':'Nueva operación'}</h2><form id="form"><label>Librador<input name="name" value="${esc(c.name)}" ${tab==='Nuevo'?'required':''}></label><label>CUIT<input name="cuit" value="${esc(c.cuit)}"></label><label>Número de cheque<input name="number" value="${esc(c.number)}"></label><label>Banco<input name="bank" value="${esc(c.bank)}"></label><label>Importe nominal<input name="amount" type="number" min="0.01" step="0.01" required value="${c.amount??''}"></label><label>Fecha de compra<input name="start" type="date" required value="${c.start||today()}"></label><label>Vencimiento<input name="due" type="date" required value="${c.due||today()}"></label><label>Tasa de descuento cada 30 días (%)<input name="rate" type="number" min="0" step="0.01" required value="${c.rate??8}"></label><label>Días adicionales de clearing (corridos, ajustar manualmente)<input name="extra" type="number" min="0" step="1" value="${c.extra??2}" required></label><label>Importe efectivamente pagado (opcional)<input name="actual" type="number" min="0.01" step="0.01" value="${edit?c.cost:''}"></label><section id="calc"></section><button type="submit">${tab==='Simular'?'Pasar a nueva operación':'Guardar operación'}</button></form>`;let f=document.querySelector('#form');f.oninput=()=>calculate(f);f.onsubmit=async e=>{e.preventDefault();let v=calculate(f);if(!v)return;if(tab==='Simular'){edit={...v,id:null};tab='Nuevo';render();return}let next=[...data.filter(x=>x.id!==edit?.id),{...v,id:edit?.id||crypto.randomUUID(),status:edit?.status||'En cartera'}];try{await save(next);go('Inicio')}catch(e){alert('Error al guardar')}};calculate(f)}else{main.innerHTML='<h2>Ajustes</h2><section><p>Los registros se guardan en este dispositivo. Hacé copias de seguridad frecuentes.</p><div class="row"><button id="backup">Exportar respaldo JSON</button><button id="csv">Exportar CSV para Excel</button></div><p>Restaurar respaldo (reemplaza los registros actuales)</p><input type="file" id="restore" accept=".json,application/json"></section>';document.querySelector('#backup').onclick=()=>download('capital-respaldo.json',JSON.stringify(data),'application/json');document.querySelector('#csv').onclick=()=>{let keys=['name','cuit','number','bank','start','due','amount','cost','rate','extra','status'];download('capital.csv','\ufeff'+keys.join(';')+'\n'+data.map(c=>keys.map(k=>'"'+String(c[k]??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\n'),'text/csv')};document.querySelector('#restore').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.every(c=>c&&typeof c.id==='string'&&typeof c.name==='string'&&Number.isFinite(c.amount)&&c.amount>0&&Number.isFinite(c.cost)&&c.cost>0&&['En cartera','Cobrado','Rechazado'].includes(c.status)&&/^\d{4}-\d{2}-\d{2}$/.test(c.start)&&/^\d{4}-\d{2}-\d{2}$/.test(c.due)))throw Error();if(confirm('¿Reemplazar todos los registros?'))await update(a)}catch{alert('Respaldo inválido')}}}}
-function calculate(f){let v=Object.fromEntries(new FormData(f));for(let k of ['amount','rate','extra'])v[k]=Number(v[k]);let days=(Date.parse(v.due)-Date.parse(v.start))/86400000+v.extra;let cost=v.amount*(1-v.rate/100*days/30);v.cost=v.actual?Number(v.actual):Math.round(cost*100)/100;delete v.actual;let ok=v.amount>0&&v.cost>0&&days>=0&&v.due>=v.start&&v.rate>=0&&v.extra>=0&&Number.isFinite(v.cost);document.querySelector('#calc').innerHTML=ok?`<small>Plazo: ${days} días · Descuento simple sobre nominal</small><p>Importe a entregar</p><h2>${money(v.cost)}</h2><small>Ganancia bruta</small><h2 class="gold">${money(gain(v))}</h2>`:'Ingresá importes y fechas válidos.';return ok?v:null}function download(name,body,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;if(d.tab)go(d.tab);if(d.edit){edit=data.find(c=>c.id===d.edit);tab='Nuevo';render()}if(d.delete&&confirm('¿Eliminar este cheque?'))update(data.filter(c=>c.id!==d.delete));if(d.status){let s=prompt('Estado: 1 En cartera, 2 Cobrado, 3 Rechazado');let status={'1':'En cartera','2':'Cobrado','3':'Rechazado'}[s];if(status)update(data.map(c=>c.id===d.status?{...c,status}:c))}});if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.error);
+const main = document.querySelector('#main');
+const nav = document.querySelector('#nav');
+
+let db, tab = 'Inicio', edit = null;
+let state = {checks: [], balance: 0, imported: false, movements: [], holidays: []};
+
+const money = n => Number(n).toLocaleString('es-AR', {
+  style: 'currency', currency: 'ARS'
+});
+const round = n => Math.round(n * 100) / 100;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.toISOString().slice(0,10);
+const today = () => new Date().toLocaleDateString('sv-SE');
+const fmt = s => s ? s.split('-').reverse().join('/') : 'Sin fecha';
+const sum = (a,f) => round(a.reduce((s,c) => s + f(c),0));
+const gain = c => round(c.amount-c.cost);
+const pending = c => c.status === 'En cartera';
+
+function clearing(date) {
+  let d = new Date(date+'T12:00:00Z');
+  if (!Number.isFinite(+d)) return '';
+  let n = 0;
+  while(n < 2) {
+    d.setUTCDate(d.getUTCDate()+1);
+    if(d.getUTCDay() !== 0 && d.getUTCDay() !== 6 &&
+       !state.holidays.includes(iso(d))) n++;
+  }
+  return iso(d);
+}
+
+function status(c) {
+  return pending(c) && clearing(c.due) <= today()
+    ? 'Pendiente de acreditación' : c.status;
+}
+
+const open = indexedDB.open('capital',1);
+open.onupgradeneeded = () => open.result.createObjectStore('records');
+open.onerror = () => main.textContent = 'Error de almacenamiento.';
+open.onsuccess = () => {
+  db = open.result;
+  const store = db.transaction('records').objectStore('records');
+  const r = store.get('capital2');
+  r.onsuccess = () => {
+    if(r.result) {
+      state = r.result;
+      render();
+    } else {
+      const old = db.transaction('records').objectStore('records').get('checks');
+      old.onsuccess = () => {
+        state.checks = old.result || [];
+        render();
+      };
+    }
+  };
+};
+
+let saving = false;
+
+async function save(next) {
+  if(saving) return false;
+  saving = true;
+  try {
+    await new Promise((resolve,reject) => {
+      const t = db.transaction('records','readwrite');
+      t.objectStore('records').put(next,'capital2');
+      t.oncomplete = resolve;
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+    state = next;
+    render();
+    return true;
+  } catch(e) {
+    alert('No se pudieron guardar los cambios.');
+    return false;
+  } finally {
+    saving = false;
+  }
+}
+
+function go(t) {
+  tab = t;
+  edit = null;
+  render();
+  window.scrollTo(0,0);
+}
+
+function card(label,value) {
+  return `<section><small>${label}</small>
+    <h3 class="gold">${value}</h3></section>`;
+}
+
+function render() {
+  nav.innerHTML = ['Inicio','Cartera','Nuevo','Simular','Agenda','Ajustes']
+    .map(t => `<button data-tab="${t}" class="${tab===t?'active':''}">${t}</button>`).join('');
+
+  const p = state.checks.filter(pending);
+  const paid = state.checks.filter(c => c.status==='Cobrado');
+  const rejected = state.checks.filter(c => c.status==='Rechazado');
+  const ready = p.filter(c => clearing(c.due)<=today());
+  const invested = sum(p,c=>c.cost);
+  const risk = sum(rejected,c=>c.cost);
+  const nominal = sum(p,c=>c.amount);
+
+  if(tab==='Inicio') {
+    main.innerHTML = `
+      <section>
+        <small>CAPITAL TOTAL ACTUAL</small>
+        <h2 class="gold">${money(state.balance+invested+risk)}</h2>
+        <hr>
+        <small>DISPONIBLE PARA PRESTAR</small>
+        <h2 class="positive">${money(state.balance)}</h2>
+      </section>
+      ${ready.length ? `
+      <section class="attention">
+        <small>ACREDITACIONES PENDIENTES</small>
+        <h3>${ready.length} cheques para confirmar</h3>
+        <h2 class="gold">${money(sum(ready,c=>c.amount))}</h2>
+        ${ready.map(c=>`
+          <label class="checkrow">
+            <input type="checkbox" class="collect" value="${esc(c.id)}" checked>
+            <span>${esc(c.name)}<br>
+            <small>${fmt(clearing(c.due))}</small></span>
+            <strong>${money(c.amount)}</strong>
+          </label>`).join('')}
+        <p id="collectTotal"></p>
+        <button id="confirmCollect">Confirmar cobros seleccionados</button>
+      </section>`:''}
+      <div class="grid">
+        ${card('Capital invertido',money(invested))}
+        ${card('Pendiente de cobro',money(nominal))}
+        ${card('Ganancia pendiente',money(sum(p,gain)))}
+        ${card('Ganancia histórica',money(sum(paid,gain)))}
+        ${card('Capital proyectado',money(state.balance+nominal+risk))}
+        ${card('Capital en riesgo',money(risk))}
+        ${card('En cartera',p.length)}
+        ${card('Cobrados',paid.length)}
+      </div>
+      <h3>Próximos cobros</h3>
+      ${p.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)
+        .map(c=>`<section><small>${fmt(clearing(c.due))}</small>
+        <h3>${esc(c.name)}</h3><strong>${money(c.amount)}</strong></section>`).join('')
+        || '<p>Sin operaciones pendientes.</p>'}
+      <button data-tab="Nuevo">+ Nueva operación</button>`;
+
+    if(ready.length) {
+      const refresh = () => {
+        const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+        const total = sum(ready.filter(c=>ids.includes(c.id)),c=>c.amount);
+        document.querySelector('#collectTotal').textContent =
+          'Nuevo disponible: '+money(state.balance+total);
+      };
+      document.querySelectorAll('.collect').forEach(x=>x.onchange=refresh);
+      document.querySelector('#confirmCollect').onclick = () => {
+        const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+        collect(ids);
+      };
+      refresh();
+    }
+  }
+
+  else if(tab==='Cartera'||tab==='Agenda') {
+    const list = tab==='Agenda'
+      ? p.slice().sort((a,b)=>a.due.localeCompare(b.due))
+      : state.checks.slice().sort((a,b)=>b.due.localeCompare(a.due));
+
+    main.innerHTML = `<h2>${tab}</h2>
+      <input id="search" placeholder="Buscar operación, librador o CUIT">
+      <div id="records"></div>`;
+
+    function show() {
+      const q = document.querySelector('#search').value.toLowerCase();
+      document.querySelector('#records').innerHTML = list.filter(c=>
+        [c.name,c.number,c.cuit,c.status].join(' ').toLowerCase().includes(q)
+      ).map(c=>`
+        <section>
+          <small>${esc(status(c))}</small>
+          <h3>${esc(c.name)}</h3>
+          <h2 class="gold">${money(c.amount)}</h2>
+          <p>Compra: ${fmt(c.start)}<br>
+          Vencimiento: ${fmt(c.due)}<br>
+          Acreditación estimada: ${fmt(clearing(c.due))}<br>
+          Cheque: ${esc(c.number)}<br>
+          CUIT: ${esc(c.cuit)}<br>
+          Banco: ${esc(c.bank)}<br>
+          Pagado: ${money(c.cost)}<br>
+          Utilidad: ${money(gain(c))}</p>
+          <div class="row">
+            ${c.status!=='Cobrado'?`
+            <button data-collect="${esc(c.id)}">Cobrado</button>
+            <button data-edit="${esc(c.id)}">Editar</button>
+            ${pending(c)?`<button class="danger" data-reject="${esc(c.id)}">Rechazado</button>`:''}
+            `:''}
+          </div>
+        </section>`).join('') || '<p>No hay operaciones.</p>';
+    }
+    document.querySelector('#search').oninput=show;
+    show();
+  }
+
+  else if(tab==='Nuevo'||tab==='Simular') {
+    const c=edit||{};
+    main.innerHTML=`
+      <h2>${tab==='Simular'?'Simulador':c.id?'Editar operación':'Nueva operación'}</h2>
+      <form id="form">
+        <label>Librador / Referencia
+          <input name="name" value="${esc(c.name)}" ${tab==='Nuevo'?'required':''}>
+        </label>
+        <label>CUIT<input name="cuit" value="${esc(c.cuit)}"></label>
+        <label>Número de cheque<input name="number" value="${esc(c.number)}"></label>
+        <label>Banco<input name="bank" value="${esc(c.bank)}"></label>
+        <label>Importe nominal
+          <input name="amount" type="number" min="0.01" step="0.01" required value="${c.amount??''}">
+        </label>
+        <label>Fecha de compra
+          <input name="start" type="date" required value="${c.start||today()}">
+        </label>
+        <label>Vencimiento
+          <input name="due" type="date" required value="${c.due||today()}">
+        </label>
+        <label>Tasa cada 30 días (%)
+          <input name="rate" type="number" min="0" step="0.01" required value="${c.rate??8}">
+        </label>
+        <label>Importe efectivamente pagado (opcional)
+          <input name="actual" type="number" min="0.01" step="0.01" value="${c.id?c.cost:''}">
+        </label>
+        <section id="calc"></section>
+        <button type="submit">${tab==='Simular'?'Pasar a nueva operación':'Guardar operación'}</button>
+      </form>`;
+
+    const f=document.querySelector('#form');
+    f.oninput=()=>calculate(f);
+    f.onsubmit=async e=>{
+      e.preventDefault();
+      if(saving)return;
+      const v=calculate(f);
+      if(!v)return;
+      if(tab==='Simular'){
+        edit=v;tab='Nuevo';render();return;
+      }
+
+      const old=state.checks.find(x=>x.id===edit?.id);
+      if(old?.status==='Cobrado')return;
+      const debit=round(v.cost-(old?.cost||0));
+
+      if(debit>state.balance){
+        alert('Saldo disponible insuficiente.');
+        return;
+      }
+
+      const record={...old,...v,id:old?.id||crypto.randomUUID(),
+        status:old?.status||'En cartera'};
+
+      const next={
+        ...state,
+        balance:round(state.balance-debit),
+        checks:[...state.checks.filter(x=>x.id!==record.id),record],
+        movements:[...state.movements,{
+          date:today(),type:old?'Ajuste de operación':'Compra',
+          amount:-debit,ref:record.id
+        }]
+      };
+
+      if(confirm('¿Confirmar operación?')) {
+        if(await save(next))go('Inicio');
+      }
+    };
+    calculate(f);
+  }
+
+  else {
+    main.innerHTML=`
+      <h2>Ajustes</h2>
+      <section>
+        <h3>Importar Excel</h3>
+        <p>Seleccioná tu archivo XLSM. Se leerá únicamente Hoja2.</p>
+        <input id="excel" type="file" accept=".xlsx,.xlsm,.xls">
+        <div id="preview"></div>
+      </section>
+      <section>
+        <h3>Movimientos de capital</h3>
+        <h2 class="gold">${money(state.balance)}</h2>
+        <div class="row">
+          <button id="deposit">+ Aporte</button>
+          <button id="withdraw">− Retiro</button>
+        </div>
+        ${state.movements.slice().reverse().slice(0,10).map(m=>
+          `<p>${fmt(m.date)} · ${esc(m.type)}<br>${money(m.amount)}</p>`).join('')}
+      </section>
+      <section>
+        <h3>Feriados bancarios</h3>
+        <p>Agregá las fechas no laborables para calcular el clearing.</p>
+        <input type="date" id="holiday">
+        <button id="addHoliday">Agregar feriado</button>
+        ${state.holidays.map(d=>`<p>${fmt(d)}
+          <button data-holiday="${d}">Quitar</button></p>`).join('')}
+      </section>
+      <section>
+        <h3>Copias de seguridad</h3>
+        <p>La información se guarda en este dispositivo.</p>
+        <div class="row">
+          <button id="backup">Exportar respaldo JSON</button>
+          <button id="csv">Exportar CSV</button>
+        </div>
+        <p>Restaurar respaldo</p>
+        <input type="file" id="restore" accept=".json">
+      </section>
+      <small>CAPITAL 2.0 · PRIVATE FINANCE</small>`;
+
+    document.querySelector('#excel').onchange=importExcel;
+    document.querySelector('#deposit').onclick=()=>movement(1);
+    document.querySelector('#withdraw').onclick=()=>movement(-1);
+    document.querySelector('#addHoliday').onclick=()=>{
+      const d=document.querySelector('#holiday').value;
+      if(d)save({...state,holidays:[...new Set([...state.holidays,d])].sort()});
+    };
+    document.querySelector('#backup').onclick=()=>
+      download('capital-respaldo.json',JSON.stringify(state),'application/json');
+
+    document.querySelector('#csv').onclick=()=>{
+      const keys=['name','number','cuit','bank','start','due','amount','cost','status'];
+      const quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+      download('capital.csv','\ufeff'+keys.join(';')+'\n'+
+        state.checks.map(c=>keys.map(k=>quote(c[k])).join(';')).join('\n'),'text/csv');
+    };
+
+    document.querySelector('#restore').onchange=async e=>{
+      try{
+        const a=JSON.parse(await e.target.files[0].text());
+        const next=Array.isArray(a)
+          ? {...state,checks:a,balance:0,imported:false,movements:[]}:a;
+        if(!validBackup(next))throw Error();
+        if(confirm('¿Reemplazar todos los datos actuales por este respaldo?'))
+          await save(next);
+      }catch{alert('Respaldo inválido.');}
+    };
+  }
+}
+
+function validBackup(a){
+  return a && Array.isArray(a.checks) &&
+    Number.isFinite(a.balance) &&
+    Array.isArray(a.movements) &&
+    Array.isArray(a.holidays) &&
+    a.checks.every(c=>c && typeof c.id==='string' &&
+      typeof c.name==='string' &&
+      Number.isFinite(c.amount) && c.amount>0 &&
+      Number.isFinite(c.cost) && c.cost>0 &&
+      /^\d{4}-\d{2}-\d{2}$/.test(c.due) &&
+      ['En cartera','Cobrado','Rechazado'].includes(c.status)) &&
+    new Set(a.checks.map(c=>c.id)).size===a.checks.length;
+}
+
+function calculate(f){
+  const v=Object.fromEntries(new FormData(f));
+  v.amount=Number(v.amount);
+  v.rate=Number(v.rate);
+  const credit=clearing(v.due);
+  const days=(Date.parse(credit)-Date.parse(v.start))/86400000;
+  v.cost=v.actual?round(Number(v.actual)):
+    round(v.amount*(1-v.rate/100*days/30));
+  delete v.actual;
+  const ok=v.amount>0 && v.cost>0 && v.cost<=v.amount &&
+    v.rate>=0 && days>=0 && v.due>=v.start &&
+    Number.isFinite(v.cost);
+
+  document.querySelector('#calc').innerHTML=ok?`
+    <small>Acreditación estimada: ${fmt(credit)}</small>
+    <p>Plazo total: ${days} días</p>
+    <small>Importe a desembolsar</small>
+    <h2 class="gold">${money(v.cost)}</h2>
+    <small>Utilidad</small>
+    <h2 class="positive">${money(gain(v))}</h2>
+    <small>Rentabilidad efectiva: ${(gain(v)/v.cost*100).toFixed(2)}%</small>
+    <p>Disponible: ${money(state.balance)}</p>
+  `:'Ingresá importes y fechas válidos.';
+  return ok?v:null;
+}
+
+async function collect(ids){
+  if(saving)return;
+  const list=state.checks.filter(c=>ids.includes(c.id)&&c.status!=='Cobrado');
+  if(!list.length)return;
+  const total=sum(list,c=>c.amount);
+  if(!confirm(`¿Confirmás ${list.length} cobros por ${money(total)}?`))return;
+
+  await save({
+    ...state,
+    balance:round(state.balance+total),
+    checks:state.checks.map(c=>list.some(x=>x.id===c.id)
+      ? {...c,status:'Cobrado',paidDate:today()}:c),
+    movements:[...state.movements,...list.map(c=>({
+      date:today(),type:'Cobro',amount:c.amount,ref:c.id
+    }))]
+  });
+}
+
+function movement(sign){
+  const raw=prompt(sign===1?'Importe del aporte':'Importe del retiro');
+  if(raw===null)return;
+  const n=round(Number(raw.replace(',','.')));
+  if(!Number.isFinite(n)||n<=0){
+    alert('Importe inválido. Ingresalo sin separador de miles.');
+    return;
+  }
+  if(sign===-1&&n>state.balance){
+    alert('Saldo insuficiente.');return;
+  }
+  save({...state,balance:round(state.balance+sign*n),
+    movements:[...state.movements,{
+      date:today(),type:sign===1?'Aporte':'Retiro',amount:sign*n
+    }]});
+}
+
+function excelDate(v){
+  if(v instanceof Date && Number.isFinite(+v)){
+    return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
+  }
+  if(typeof v==='number'){
+    const d=XLSX.SSF.parse_date_code(v);
+    if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
+  if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+  return '';
+}
+
+async function importExcel(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const preview=document.querySelector('#preview');
+  try{
+    if(typeof XLSX==='undefined')throw Error('Conectate a internet para cargar el lector Excel.');
+
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+    const ws=wb.Sheets['Hoja2'];
+    if(!ws)throw Error('No se encontró Hoja2.');
+
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,blankrows:true});
+    const balance=Number(ws.E2?.v);
+    if(!Number.isFinite(balance))throw Error('Saldo E2 inválido.');
+
+    const imported=[];
+    const seen=new Set();
+    for(const r of rows.slice(4)){
+      if(typeof r[3]!=='number'||r[3]<=0)continue;
+      const number=String(r[1]??'');
+      const amount=round(r[3]);
+      const cost=round(Math.abs(Number(r[4])));
+      const due=excelDate(r[7]);
+      const start=excelDate(r[2]);
+      const recovery=Number(r[5]||0);
+      if(!number||!due||!Number.isFinite(cost)||cost<=0)
+        throw Error('Revisá la operación '+number);
+      if(recovery!==0&&Math.abs(recovery-amount)>0.01)
+        throw Error('Recupero parcial o diferente en operación '+number);
+      const id='excel-'+number;
+      if(seen.has(id))throw Error('Número repetido: '+number);
+      seen.add(id);
+      imported.push({
+        id,name:'Operación N° '+number,number,
+        cuit:'',bank:'',amount,cost,start,due,
+        rate:null,status:recovery>0?'Cobrado':'En cartera'
+      });
+    }
+
+    if(!imported.length)throw Error('No se encontraron operaciones.');
+
+    const fresh=imported.filter(c=>!state.checks.some(x=>x.id===c.id));
+    const p=imported.filter(pending);
+    const initial=!state.imported&&state.checks.length===0;
+
+    preview.innerHTML=`
+      <section>
+        <h3>Vista previa</h3>
+        <p>Operaciones: ${imported.length}<br>
+        Cobradas: ${imported.length-p.length}<br>
+        Pendientes: ${p.length}<br>
+        Nuevas: ${fresh.length}<br>
+        Duplicadas: ${imported.length-fresh.length}</p>
+        <p>Saldo del Excel: ${money(balance)}</p>
+        <p>Capital pendiente: ${money(sum(p,c=>c.cost))}</p>
+        <p>${initial?'Se importará el saldo inicial de E2.':
+          'El saldo actual no será reemplazado automáticamente.'}</p>
+        <button id="doImport">Confirmar importación</button>
+      </section>`;
+
+    document.querySelector('#doImport').onclick=async()=>{
+      if(saving)return;
+      if(!initial&&fresh.length){
+        alert('Para evitar inconsistencias de saldo, esta versión solo admite la importación histórica inicial. Los nuevos cheques se cargan desde Nuevo.');
+        return;
+      }
+      if(!fresh.length){alert('No hay operaciones nuevas.');return;}
+      if(!confirm('¿Importar historial y saldo inicial?'))return;
+      const ok=await save({
+        ...state,
+        checks:[...state.checks,...fresh],
+        balance:round(balance),
+        imported:true,
+        movements:[...state.movements,{
+          date:today(),type:'Saldo inicial Excel',amount:round(balance)
+        }]
+      });
+      if(ok)go('Inicio');
+    };
+  }catch(err){
+    preview.textContent='Error: '+err.message;
+  }
+}
+
+function download(name,body,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([body],{type}));
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||saving)return;
+  const d=b.dataset;
+  if(d.tab)go(d.tab);
+  if(d.collect)collect([d.collect]);
+  if(d.edit){
+    edit=state.checks.find(c=>c.id===d.edit);
+    tab='Nuevo';render();
+  }
+  if(d.reject&&confirm('¿Marcar como rechazado?')){
+    save({...state,checks:state.checks.map(c=>
+      c.id===d.reject&&pending(c)?{...c,status:'Rechazado'}:c)});
+  }
+  if(d.holiday){
+    save({...state,holidays:state.holidays.filter(x=>x!==d.holiday)});
+  }
+});
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&db&&tab==='Inicio'&&!saving)render();
+});
+
+if('serviceWorker'in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
