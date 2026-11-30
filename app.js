@@ -1014,3 +1014,415 @@ document.addEventListener('click',e=>{
     confirmDeposits([b.dataset.registerDeposit]);
   }
 });
+
+/* CAPITTAL MIDNIGHT
+   Simulador de cotizaciones múltiples */
+
+let quoteRate = '8';
+let quoteStart = today();
+let quoteChecks = [
+  {amount:'',due:today()}
+];
+
+function renderQuote() {
+
+  main.innerHTML = `
+    <h2>Simulador</h2>
+
+    <section>
+      <small>COTIZACIÓN MÚLTIPLE</small>
+
+      <label>Tasa cada 30 días (%)
+        <input id="quoteRate" type="number"
+          min="0" step="0.01"
+          value="${esc(quoteRate)}">
+      </label>
+
+      <label>Fecha de cotización
+        <input id="quoteStart" type="date"
+          value="${esc(quoteStart)}">
+      </label>
+    </section>
+
+    <div id="quoteChecks"></div>
+
+    <button id="quoteAdd">
+      + Agregar otro cheque
+    </button>
+
+    <section id="quoteSummary"></section>
+
+    <button id="quoteCopy">
+      Copiar cotización
+    </button>
+
+    <button id="quoteShare">
+      Compartir por WhatsApp
+    </button>
+
+    <button id="quoteReset">
+      Limpiar simulación
+    </button>
+
+    <p><small>
+      Esta simulación no modifica tu capital
+      ni registra operaciones.
+    </small></p>
+  `;
+
+  document.querySelector('#quoteRate')
+    .oninput = e => {
+      quoteRate = e.target.value;
+      updateQuote();
+    };
+
+  document.querySelector('#quoteStart')
+    .oninput = e => {
+      quoteStart = e.target.value;
+      updateQuote();
+    };
+
+  document.querySelector('#quoteAdd')
+    .onclick = () => {
+      quoteChecks.push({
+        amount:'',
+        due:quoteStart || today()
+      });
+      drawQuoteChecks();
+    };
+
+  document.querySelector('#quoteReset')
+    .onclick = () => {
+      if(!confirm('¿Limpiar cotización actual?'))
+        return;
+
+      quoteRate = '8';
+      quoteStart = today();
+      quoteChecks = [
+        {amount:'',due:today()}
+      ];
+
+      renderQuote();
+    };
+
+  document.querySelector('#quoteCopy')
+    .onclick = async () => {
+      const text = quoteText();
+      if(!text)return;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Cotización copiada.');
+      } catch(e) {
+        prompt('Copiá la cotización:',text);
+      }
+    };
+
+  document.querySelector('#quoteShare')
+    .onclick = () => {
+      const text = quoteText();
+      if(!text)return;
+
+      window.open(
+        'https://wa.me/?text='+
+        encodeURIComponent(text),
+        '_blank'
+      );
+    };
+
+  drawQuoteChecks();
+}
+
+function drawQuoteChecks() {
+
+  document.querySelector('#quoteChecks')
+    .innerHTML = quoteChecks.map((c,i)=>`
+      <section>
+        <div class="row">
+          <h3>Cheque ${i+1}</h3>
+
+          ${quoteChecks.length>1?`
+            <button class="danger"
+              data-quote-remove="${i}">
+              Eliminar
+            </button>
+          `:''}
+        </div>
+
+        <label>Importe nominal ($)
+          <input type="number"
+            min="0.01" step="0.01"
+            inputmode="decimal"
+            data-quote-amount="${i}"
+            placeholder="0,00"
+            value="${esc(c.amount)}">
+        </label>
+
+        <label>Vencimiento
+          <input type="date"
+            data-quote-due="${i}"
+            value="${esc(c.due)}">
+        </label>
+
+        <div id="quoteResult${i}"></div>
+      </section>
+    `).join('');
+
+  document.querySelectorAll(
+    '[data-quote-amount]'
+  ).forEach(el=>{
+    el.oninput=()=>{
+      quoteChecks[Number(
+        el.dataset.quoteAmount
+      )].amount=el.value;
+
+      updateQuote();
+    };
+  });
+
+  document.querySelectorAll(
+    '[data-quote-due]'
+  ).forEach(el=>{
+    el.oninput=()=>{
+      quoteChecks[Number(
+        el.dataset.quoteDue
+      )].due=el.value;
+
+      updateQuote();
+    };
+  });
+
+  document.querySelectorAll(
+    '[data-quote-remove]'
+  ).forEach(el=>{
+    el.onclick=()=>{
+      quoteChecks.splice(
+        Number(el.dataset.quoteRemove),1
+      );
+      drawQuoteChecks();
+    };
+  });
+
+  updateQuote();
+}
+
+function quoteResults() {
+
+  const rate = Number(quoteRate);
+
+  return quoteChecks.map(c=>{
+
+    const amount = Number(c.amount);
+    const deposit = businessDay(c.due);
+    const credit = clearing(deposit);
+
+    const days = (
+      Date.parse(credit) -
+      Date.parse(quoteStart)
+    ) / 86400000;
+
+    const cost = round(
+      amount*(1-rate/100*days/30)
+    );
+
+    const valid =
+      quoteRate.trim()!=='' &&
+      Number.isFinite(rate) &&
+      rate>=0 &&
+      Number.isFinite(amount) &&
+      amount>0 &&
+      Number.isFinite(cost) &&
+      cost>0 &&
+      cost<=amount &&
+      !!quoteStart &&
+      !!c.due &&
+      c.due>=quoteStart &&
+      days>=0;
+
+    return {
+      amount,
+      due:c.due,
+      deposit,
+      credit,
+      days,
+      cost,
+      profit:round(amount-cost),
+      valid
+    };
+  });
+}
+
+function updateQuote() {
+
+  const results = quoteResults();
+
+  results.forEach((r,i)=>{
+
+    const el = document.querySelector(
+      '#quoteResult'+i
+    );
+
+    if(!el)return;
+
+    el.innerHTML = r.valid?`
+      <hr>
+
+      <small>Fecha prevista de depósito</small>
+      <p>${fmt(r.deposit)}</p>
+
+      <small>Acreditación estimada</small>
+      <p>${fmt(r.credit)} · ${r.days} días</p>
+
+      <small>A desembolsar</small>
+      <h3 class="gold">
+        ${money(r.cost)}
+      </h3>
+
+      <small>Utilidad</small>
+      <h3 class="positive">
+        ${money(r.profit)}
+      </h3>
+    `:`
+      <small>
+        Ingresá un importe y fechas válidas.
+      </small>
+    `;
+  });
+
+  const valid = results.every(r=>r.valid);
+
+  const summary =
+    document.querySelector('#quoteSummary');
+
+  document.querySelector('#quoteCopy')
+    .disabled=!valid;
+
+  document.querySelector('#quoteShare')
+    .disabled=!valid;
+
+  if(!valid){
+    summary.innerHTML=`
+      <small>RESUMEN DE COTIZACIÓN</small>
+      <p>Completá todos los cheques.</p>
+    `;
+    return;
+  }
+
+  const nominal = sum(results,r=>r.amount);
+  const cost = sum(results,r=>r.cost);
+  const profit = sum(results,r=>r.profit);
+
+  summary.innerHTML=`
+    <small>RESUMEN DE COTIZACIÓN</small>
+
+    <p>Cantidad de cheques:
+      ${results.length}
+    </p>
+
+    <small>Importe nominal total</small>
+    <h2 class="gold">
+      ${money(nominal)}
+    </h2>
+
+    <hr>
+
+    <small>TOTAL A DESEMBOLSAR</small>
+    <h2 class="positive">
+      ${money(cost)}
+    </h2>
+
+    <hr>
+
+    <small>GANANCIA TOTAL</small>
+    <h2 class="positive">
+      ${money(profit)}
+    </h2>
+
+    <p>Rentabilidad efectiva:
+      ${(profit/cost*100).toFixed(2)}%
+    </p>
+
+    <hr>
+
+    <small>Disponible actual</small>
+    <h3>${money(state.balance)}</h3>
+
+    <small>Disponible después de operar</small>
+    <h3 class="${state.balance>=cost
+      ?'positive':'danger'}">
+      ${money(state.balance-cost)}
+    </h3>
+
+    ${cost>state.balance?`
+      <p style="color:#ef7777">
+        Capital disponible insuficiente
+        para esta cotización.
+      </p>
+    `:''}
+  `;
+}
+
+function quoteText() {
+
+  const results = quoteResults();
+
+  if(!results.every(r=>r.valid)){
+    alert('Completá todos los cheques.');
+    return '';
+  }
+
+  const lines = [
+    '*CAPITTAL | PRIVATE FINANCE*',
+    '',
+    '*COTIZACIÓN DE CHEQUES*',
+    'Fecha: '+fmt(quoteStart),
+    'Tasa: '+quoteRate+'% cada 30 días',
+    ''
+  ];
+
+  results.forEach((r,i)=>{
+    lines.push(
+      '*Cheque '+(i+1)+'*',
+      'Importe: '+money(r.amount),
+      'Vencimiento: '+fmt(r.due),
+      'Neto: '+money(r.cost),
+      ''
+    );
+  });
+
+  lines.push(
+    'Cantidad: '+results.length+' cheques',
+    'Total nominal: '+
+      money(sum(results,r=>r.amount)),
+    '',
+    '*TOTAL NETO: '+
+      money(sum(results,r=>r.cost))+'*',
+    '',
+    'Cotización sujeta a confirmación.'
+  );
+
+  return lines.join('\n');
+}
+
+const renderBeforeQuote = render;
+
+render = function() {
+
+  if(tab==='Simular'){
+
+    nav.innerHTML = [
+      'Inicio','Cartera','Nuevo',
+      'Simular','Agenda','Ajustes'
+    ].map(t=>`
+      <button data-tab="${t}"
+        class="${tab===t?'active':''}">
+        ${t}
+      </button>
+    `).join('');
+
+    renderQuote();
+    return;
+  }
+
+  renderBeforeQuote();
+};
