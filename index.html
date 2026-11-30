@@ -8,7 +8,86 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
   <title>CAPITAL</title>
+
+  <style>
+    body.capital-locked {
+      overflow: hidden;
+    }
+
+    body.capital-locked > header,
+    body.capital-locked > main,
+    body.capital-locked > nav {
+      display: none !important;
+    }
+
+    #capital-lock {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #111111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(60px + env(safe-area-inset-top))
+        28px calc(35px + env(safe-area-inset-bottom));
+      text-align: center;
+      color: #f8f5ed;
+    }
+
+    .lock-brand h1 {
+      color: #d9bc80;
+      font-size: 36px;
+      letter-spacing: 8px;
+      margin: 0;
+    }
+
+    .lock-brand small {
+      font-size: 10px;
+      letter-spacing: 4px;
+    }
+
+    .lock-center {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .lock-center svg {
+      color: #d9bc80;
+      margin-bottom: 24px;
+    }
+
+    .lock-center h2 {
+      font-size: 25px;
+    }
+
+    .lock-center p {
+      color: #aaa69c;
+    }
+
+    #capital-unlock {
+      width: 100%;
+      margin-top: 25px;
+      min-height: 54px;
+      border-radius: 15px;
+    }
+
+    .lock-footer {
+      letter-spacing: 4px;
+      font-size: 10px;
+    }
+
+    #capital-security button {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    #capital-auth-message {
+      color: #ffb3a4;
+    }
+  </style>
 </head>
+
 <body>
   <header>
     <h1>CAPITAL</h1>
@@ -19,6 +98,7 @@
   <nav id="nav"></nav>
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
