@@ -543,3 +543,468 @@ document.addEventListener('visibilitychange',()=>{
 if('serviceWorker'in navigator){
   navigator.serviceWorker.register('./sw.js').catch(console.error);
 }
+
+/* CAPITTAL MIDNIGHT
+   Gestión de depósitos y acreditaciones */
+
+function businessDay(date) {
+  if (!date) return '';
+  const d = new Date(date + 'T12:00:00Z');
+  if (!Number.isFinite(+d)) return '';
+
+  while (
+    d.getUTCDay() === 0 ||
+    d.getUTCDay() === 6 ||
+    state.holidays.includes(iso(d))
+  ) {
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return iso(d);
+}
+
+function depositDue(c) {
+  return businessDay(c.due);
+}
+
+function creditDate(c) {
+  return clearing(
+    businessDay(c.depositDate || c.due)
+  );
+}
+
+function needsDeposit(c) {
+  return pending(c) &&
+    !c.depositDate &&
+    depositDue(c) <= today();
+}
+
+function needsCredit(c) {
+  return pending(c) &&
+    !!c.depositDate &&
+    creditDate(c) <= today();
+}
+
+function nextAction(c) {
+  return c.depositDate
+    ? creditDate(c)
+    : depositDue(c);
+}
+
+status = function(c) {
+  if (!pending(c)) return c.status;
+
+  if (needsCredit(c))
+    return 'Pendiente de acreditación';
+
+  if (c.depositDate)
+    return 'Depositado · En clearing';
+
+  if (needsDeposit(c))
+    return depositDue(c) < today()
+      ? 'Depósito atrasado'
+      : 'Para depositar hoy';
+
+  return 'En cartera';
+};
+
+async function confirmDeposits(ids) {
+  if (saving) return;
+
+  const list = state.checks.filter(c =>
+    ids.includes(c.id) &&
+    pending(c) &&
+    !c.depositDate &&
+    c.due <= today()
+  );
+
+  if (!list.length) {
+    alert('Seleccioná los cheques a depositar.');
+    return;
+  }
+
+  const date = prompt(
+    'Fecha real del depósito (AAAA-MM-DD)',
+    today()
+  );
+
+  if (date === null) return;
+
+  const parsed = new Date(date + 'T12:00:00Z');
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(+parsed) ||
+    iso(parsed) !== date ||
+    date > today() ||
+    businessDay(date) !== date ||
+    list.some(c => date < c.due)
+  ) {
+    alert('Ingresá una fecha hábil válida.');
+    return;
+  }
+
+  if (!confirm(
+    `¿Confirmás ${list.length} depósitos por ` +
+    money(sum(list,c=>c.amount)) + '?'
+  )) return;
+
+  await save({
+    ...state,
+    checks: state.checks.map(c =>
+      list.some(x => x.id === c.id)
+        ? {...c, depositDate: date}
+        : c
+    ),
+    movements: [
+      ...state.movements,
+      ...list.map(c => ({
+        date,
+        type: 'Depósito de cheque',
+        amount: 0,
+        ref: c.id
+      }))
+    ]
+  });
+}
+
+function actionPanel(list, type) {
+  if (!list.length) return '';
+
+  const deposit = type === 'deposit';
+  const cls = deposit ? 'toDeposit' : 'toCredit';
+
+  return `
+    <section class="attention">
+      <small>
+        ${deposit
+          ? 'DEPÓSITOS PENDIENTES'
+          : 'ACREDITACIONES PENDIENTES'}
+      </small>
+
+      <h3>
+        ${list.length} cheque${list.length===1?'':'s'}
+        ${deposit?'para depositar':'para confirmar'}
+      </h3>
+
+      <h2 class="positive">
+        ${money(sum(list,c=>c.amount))}
+      </h2>
+
+      ${list.map(c=>`
+        <label class="checkrow">
+          <input type="checkbox"
+            class="${cls}"
+            value="${esc(c.id)}"
+            checked>
+          <span>
+            ${esc(c.name)}<br>
+            <small>
+              ${deposit
+                ? 'Vence: '+fmt(c.due)
+                : 'Acreditación: '+fmt(creditDate(c))}
+              ${deposit && depositDue(c)<today()
+                ? ' · ATRASADO':''}
+            </small>
+          </span>
+          <strong>${money(c.amount)}</strong>
+        </label>
+      `).join('')}
+
+      <p id="${cls}Total"></p>
+
+      <button id="${cls}Confirm">
+        ${deposit
+          ? 'Marcar como depositados'
+          : 'Confirmar cobros seleccionados'}
+      </button>
+    </section>`;
+}
+
+function bindPanel(list,type) {
+  const deposit = type === 'deposit';
+  const cls = deposit ? 'toDeposit' : 'toCredit';
+
+  const button =
+    document.querySelector('#'+cls+'Confirm');
+
+  if (!button) return;
+
+  const selected = () =>
+    [...document.querySelectorAll(
+      '.'+cls+':checked'
+    )].map(x=>x.value);
+
+  const refresh = () => {
+    const ids = selected();
+    const total = sum(
+      list.filter(c=>ids.includes(c.id)),
+      c=>c.amount
+    );
+
+    document.querySelector('#'+cls+'Total')
+      .textContent = deposit
+        ? 'Total seleccionado: '+money(total)
+        : 'Nuevo disponible: '+
+          money(state.balance+total);
+
+    button.disabled = !ids.length;
+  };
+
+  document.querySelectorAll('.'+cls)
+    .forEach(x=>x.onchange=refresh);
+
+  button.onclick = () => deposit
+    ? confirmDeposits(selected())
+    : collect(selected());
+
+  refresh();
+}
+
+const originalCollect = collect;
+
+collect = async function(ids) {
+  const list = state.checks.filter(c =>
+    ids.includes(c.id) &&
+    c.status !== 'Cobrado'
+  );
+
+  if (list.some(c =>
+    pending(c) && !c.depositDate
+  )) {
+    alert('Primero registrá el depósito del cheque.');
+    return;
+  }
+
+  if (list.some(c =>
+    pending(c) && creditDate(c)>today()
+  )) {
+    if (!confirm(
+      'La acreditación estimada todavía no llegó. '+
+      '¿El dinero ya está acreditado?'
+    )) return;
+  }
+
+  await originalCollect(ids);
+};
+
+const originalRender = render;
+
+render = function() {
+  originalRender();
+
+  const p = state.checks.filter(pending);
+
+  const deposits = p.filter(needsDeposit)
+    .sort((a,b)=>a.due.localeCompare(b.due));
+
+  const credits = p.filter(needsCredit)
+    .sort((a,b)=>
+      creditDate(a).localeCompare(creditDate(b))
+    );
+
+  if (tab === 'Inicio') {
+
+    main.querySelectorAll('section.attention')
+      .forEach(el=>el.remove());
+
+    main.querySelector('section')
+      ?.insertAdjacentHTML(
+        'afterend',
+        actionPanel(deposits,'deposit')+
+        actionPanel(credits,'credit')
+      );
+
+    bindPanel(deposits,'deposit');
+    bindPanel(credits,'credit');
+
+    const heading = [...main.children].find(el =>
+      el.tagName==='H3' &&
+      el.textContent==='Próximos cobros'
+    );
+
+    if (heading) {
+      heading.textContent = 'Próximos movimientos';
+
+      let node = heading.nextElementSibling;
+
+      while (node && node.tagName!=='BUTTON') {
+        const next = node.nextElementSibling;
+        node.remove();
+        node = next;
+      }
+
+      heading.insertAdjacentHTML(
+        'afterend',
+        p.slice().sort((a,b)=>
+          nextAction(a).localeCompare(nextAction(b))
+        ).slice(0,5).map(c=>`
+          <section>
+            <small>
+              ${c.depositDate
+                ? 'ACREDITACIÓN':'DEPÓSITO'}
+              · ${fmt(nextAction(c))}
+            </small>
+            <h3>${esc(c.name)}</h3>
+            <strong>${money(c.amount)}</strong>
+          </section>
+        `).join('') ||
+        '<p>Sin operaciones pendientes.</p>'
+      );
+    }
+  }
+
+  if (tab === 'Agenda') {
+
+    const list = p.slice().sort((a,b)=>
+      nextAction(a).localeCompare(nextAction(b))
+    );
+
+    main.innerHTML = `
+      <h2>Agenda</h2>
+
+      ${actionPanel(deposits,'deposit')}
+      ${actionPanel(credits,'credit')}
+
+      <h3>Calendario de operaciones</h3>
+
+      ${list.map(c=>`
+        <section>
+          <small>${esc(status(c))}</small>
+          <h3>${fmt(nextAction(c))}</h3>
+          <p>${esc(c.name)}</p>
+
+          <h2 class="positive">
+            ${money(c.amount)}
+          </h2>
+
+          <p>
+            Vencimiento: ${fmt(c.due)}<br>
+            Depósito:
+            ${c.depositDate
+              ? fmt(c.depositDate)
+              : 'Pendiente · '+fmt(depositDue(c))}
+            <br>
+            Acreditación estimada:
+            ${fmt(creditDate(c))}
+          </p>
+        </section>
+      `).join('') ||
+      '<p>Sin operaciones pendientes.</p>'}
+    `;
+
+    bindPanel(deposits,'deposit');
+    bindPanel(credits,'credit');
+  }
+
+  if (tab === 'Cartera') {
+    const search = document.querySelector('#search');
+    const records = document.querySelector('#records');
+
+    const show = () => {
+      const q = search.value.toLowerCase();
+
+      records.innerHTML = state.checks.slice()
+        .sort((a,b)=>b.due.localeCompare(a.due))
+        .filter(c=>
+          [c.name,c.number,c.cuit,status(c)]
+          .join(' ').toLowerCase().includes(q)
+        ).map(c=>`
+          <section>
+            <small>${esc(status(c))}</small>
+            <h3>${esc(c.name)}</h3>
+
+            <h2 class="gold">
+              ${money(c.amount)}
+            </h2>
+
+            <p>
+              Compra: ${fmt(c.start)}<br>
+              Vencimiento: ${fmt(c.due)}<br>
+              Depósito:
+              ${c.depositDate
+                ? fmt(c.depositDate)
+                : pending(c)
+                  ? 'Pendiente'
+                  : 'Sin registro'}
+              <br>
+              Acreditación estimada:
+              ${fmt(creditDate(c))}<br>
+              Cheque: ${esc(c.number)}<br>
+              CUIT: ${esc(c.cuit)}<br>
+              Banco: ${esc(c.bank)}<br>
+              Pagado: ${money(c.cost)}<br>
+              Utilidad: ${money(gain(c))}
+            </p>
+
+            <div class="row">
+              ${pending(c)&&!c.depositDate&&needsDeposit(c)
+                ? `<button data-register-deposit="${esc(c.id)}">
+                    Depositado
+                   </button>`:''}
+
+              ${c.status==='Rechazado' ||
+                (pending(c)&&c.depositDate)
+                ? `<button data-collect="${esc(c.id)}">
+                    Cobrado
+                   </button>`:''}
+
+              ${c.status!=='Cobrado'
+                ? `<button data-edit="${esc(c.id)}">
+                    Editar
+                   </button>`:''}
+
+              ${pending(c)
+                ? `<button class="danger"
+                    data-reject="${esc(c.id)}">
+                    Rechazado
+                   </button>`:''}
+            </div>
+          </section>
+        `).join('') ||
+        '<p>No hay operaciones.</p>';
+    };
+
+    search.oninput = show;
+    show();
+  }
+
+  if (tab === 'Ajustes') {
+    const footer = main.lastElementChild;
+
+    if (footer?.tagName === 'SMALL') {
+      footer.textContent =
+        'CAPITTAL MIDNIGHT · PRIVATE FINANCE';
+    }
+
+    document.querySelector('#csv').onclick = () => {
+      const keys = [
+        'name','number','cuit','bank',
+        'start','due','amount','cost',
+        'status','depositDate','paidDate'
+      ];
+
+      const quote = v => '"'+String(v??'')
+        .replace(/^[=+@-]/,"'$&")
+        .replaceAll('"','""')+'"';
+
+      download(
+        'capittal.csv',
+        '\ufeff'+keys.join(';')+'\n'+
+        state.checks.map(c=>
+          keys.map(k=>quote(c[k])).join(';')
+        ).join('\n'),
+        'text/csv'
+      );
+    };
+  }
+};
+
+document.addEventListener('click',e=>{
+  const b = e.target.closest(
+    '[data-register-deposit]'
+  );
+
+  if (b && !saving) {
+    confirmDeposits([b.dataset.registerDeposit]);
+  }
+});
