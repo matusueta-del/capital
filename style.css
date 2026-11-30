@@ -390,3 +390,111 @@ nav button.active {
   background: #ffffff;
   color: #09090b;
 }
+/* CAPITTAL MIDNIGHT FINAL */
+
+:root {
+  --blue: #58b9dc;
+  --green: #58b9dc;
+}
+
+.positive,
+#collectTotal {
+  color: var(--blue);
+}
+
+/* Encabezado */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+header h1 {
+  font-size: clamp(25px, 7vw, 34px);
+  letter-spacing: 5px;
+  color: #ffffff;
+}
+
+header small {
+  letter-spacing: 3px;
+  font-size: 10px;
+}
+
+.brand-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Checks plateados */
+
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 25px;
+  height: 25px;
+  min-height: 25px;
+  padding: 0;
+  margin: 0;
+  border-radius: 8px;
+  border: 1px solid #777980;
+  background: #29292d;
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  background: linear-gradient(
+    145deg,
+    #b8b9bd,
+    #777980,
+    #505157
+  );
+  border-color: #999ba0;
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 13px;
+  border: solid white;
+  border-width: 0 3px 3px 0;
+  left: 8px;
+  top: 3px;
+  transform: rotate(45deg);
+}
+
+/* Tarjetas */
+
+section {
+  background: #202024;
+  border-radius: 22px;
+}
+
+.attention {
+  background: #202024;
+  border: 1px solid #3b3b40;
+}
+
+.checkrow strong {
+  color: #ffffff;
+}
+
+#confirmCollect {
+  background: #ffffff;
+  color: #09090b;
+  border-radius: 14px;
+}
+
+#capital-lock {
+  background: #09090b !important;
+}
+
+.lock-center svg {
+  color: var(--blue) !important;
+}
