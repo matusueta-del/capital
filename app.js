@@ -904,7 +904,7 @@ render = function() {
       const q = search.value.toLowerCase();
 
       records.innerHTML = state.checks.slice()
-        ..sort((a,b)=>{
+        .sort((a,b)=>{
   if(pending(a)!==pending(b))
     return pending(a)?-1:1;
 
