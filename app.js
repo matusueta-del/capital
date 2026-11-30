@@ -904,7 +904,13 @@ render = function() {
       const q = search.value.toLowerCase();
 
       records.innerHTML = state.checks.slice()
-        .sort((a,b)=>b.due.localeCompare(a.due))
+        ..sort((a,b)=>{
+  if(pending(a)!==pending(b))
+    return pending(a)?-1:1;
+
+  return (a.depositDate || depositDue(a))
+    .localeCompare(b.depositDate || depositDue(b));
+})
         .filter(c=>
           [c.name,c.number,c.cuit,status(c)]
           .join(' ').toLowerCase().includes(q)
