@@ -1,1 +1,279 @@
-*{box-sizing:border-box}body{background:#111;color:#f8f5ed;font:16px system-ui;margin:0;padding:24px 16px 100px}header,main,nav{max-width:650px;margin:auto}h1{letter-spacing:7px;color:#d9bc80;margin:0}small,label{color:#aaa69c}section{background:#222220;border-radius:18px;padding:18px;margin:14px 0}h2{font-size:26px;margin:8px 0}h3{margin:8px 0} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid section{margin:0;min-width:0}.gold{color:#d9bc80}button,input,select{font:inherit;border-radius:10px;padding:12px;border:1px solid #514a3b}button{background:#d9bc80;color:#111;font-weight:600;cursor:pointer}input,select{width:100%;background:#151515;color:white;margin:5px 0 15px}nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#181818;padding:10px 4px calc(10px + env(safe-area-inset-bottom));justify-content:space-around}nav button{background:none;color:#d9bc80;border:0;font-size:12px;padding:9px 4px}p{overflow-wrap:anywhere} .row{display:flex;gap:8px;flex-wrap:wrap} .row button{flex:1}hr{border:0;border-top:1px solid #45413a} .danger{background:#39302d;color:#ffb3a4}
+:root {
+  --bg: #111111;
+  --panel: #222220;
+  --gold: #d9bc80;
+  --green: #4ade80;
+  --muted: #aaa69c;
+  --border: #45413a;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: #f8f5ed;
+  font: 16px system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: calc(24px + env(safe-area-inset-top)) 16px
+    calc(100px + env(safe-area-inset-bottom));
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+header, main, nav {
+  max-width: 650px;
+  margin: auto;
+}
+
+header {
+  padding: 8px 2px 22px;
+}
+
+header h1 {
+  letter-spacing: 7px;
+  color: var(--gold);
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+}
+
+header small {
+  font-size: 10px;
+  letter-spacing: 4px;
+}
+
+small, label {
+  color: var(--muted);
+}
+
+section {
+  background: var(--panel);
+  border: 1px solid #ffffff08;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 14px 0;
+}
+
+h2 {
+  font-size: 27px;
+  margin: 8px 0;
+  letter-spacing: -0.8px;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 8px 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.grid section {
+  margin: 0;
+  min-width: 0;
+  padding: 15px 12px;
+}
+
+.grid small {
+  font-size: 11px;
+}
+
+.grid h3 {
+  font-size: clamp(15px, 4.1vw, 21px);
+  letter-spacing: -0.6px;
+}
+
+.gold {
+  color: var(--gold);
+}
+
+.positive {
+  color: var(--green);
+}
+
+button, input, select {
+  font: inherit;
+  border-radius: 11px;
+  padding: 13px;
+  border: 1px solid #514a3b;
+}
+
+button {
+  background: var(--gold);
+  color: #111;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+button:active {
+  opacity: 0.75;
+}
+
+main > button,
+form > button,
+#confirmCollect,
+#doImport {
+  width: 100%;
+}
+
+input, select {
+  width: 100%;
+  background: #151515;
+  color: white;
+  margin: 6px 0 16px;
+  min-height: 46px;
+}
+
+input:focus, select:focus {
+  outline: 1px solid var(--gold);
+}
+
+input[type="file"] {
+  font-size: 13px;
+  padding: 12px 8px;
+}
+
+input[type="file"]::file-selector-button {
+  background: var(--gold);
+  color: #111;
+  border: none;
+  border-radius: 7px;
+  padding: 9px;
+  margin-right: 8px;
+}
+
+input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--gold);
+  flex-shrink: 0;
+}
+
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: #181818f5;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 9px 4px
+    calc(10px + env(safe-area-inset-bottom));
+  justify-content: space-around;
+  border-top: 1px solid var(--border);
+  z-index: 100;
+}
+
+nav button {
+  background: none;
+  color: #99958c;
+  border: 0;
+  font-size: 11px;
+  padding: 10px 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+nav button.active {
+  background: #d9bc801c;
+  color: var(--gold);
+}
+
+p {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row button {
+  flex: 1;
+  font-size: 13px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+
+.danger {
+  background: #39302d;
+  color: #ffb3a4;
+}
+
+.attention {
+  border: 1px solid #d9bc8070;
+  background: linear-gradient(
+    145deg, #302a20, #222220
+  );
+}
+
+.attention > small {
+  color: var(--gold);
+  letter-spacing: 1px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.checkrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  color: #f8f5ed;
+  font-size: 13px;
+  min-height: 65px;
+}
+
+.checkrow span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkrow strong {
+  color: var(--gold);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#collectTotal {
+  color: var(--green);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+#calc {
+  border: 1px solid #d9bc8040;
+}
+
+#preview section {
+  background: #191918;
+  border: 1px solid #d9bc8050;
+  padding: 14px;
+}
+
+::selection {
+  background: var(--gold);
+  color: #111;
+}
