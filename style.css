@@ -277,3 +277,116 @@ hr {
   background: var(--gold);
   color: #111;
 }
+/* CAPITAL MIDNIGHT */
+
+:root {
+  --bg: #09090b;
+  --panel: #202024;
+  --gold: #ffffff;
+  --green: #30d158;
+  --muted: #98989f;
+  --border: #38383d;
+}
+
+body {
+  background: var(--bg);
+  color: #ffffff;
+}
+
+header h1 {
+  color: #ffffff;
+}
+
+section {
+  background: var(--panel);
+  border: 1px solid #ffffff09;
+  border-radius: 22px;
+}
+
+.gold {
+  color: #ffffff;
+}
+
+.positive {
+  color: #30d158;
+}
+
+button {
+  background: #ffffff;
+  color: #09090b;
+  border: none;
+  border-radius: 14px;
+}
+
+input, select {
+  background: #151518;
+  border-color: #38383d;
+  border-radius: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+input[type="checkbox"] {
+  accent-color: #30d158;
+}
+
+input[type="file"]::file-selector-button {
+  background: #ffffff;
+  color: #09090b;
+}
+
+nav {
+  background: #141416f5;
+  border-color: #28282c;
+}
+
+nav button {
+  background: transparent;
+  color: #858589;
+}
+
+nav button.active {
+  background: #ffffff12;
+  color: #ffffff;
+}
+
+.attention {
+  background: #202024;
+  border: 1px solid #ffffff20;
+}
+
+.attention > small {
+  color: #ffffff;
+}
+
+.checkrow strong {
+  color: #ffffff;
+}
+
+#collectTotal {
+  color: #30d158;
+}
+
+#calc, #preview section {
+  background: #202024;
+  border-color: #38383d;
+}
+
+.danger {
+  background: #392024;
+  color: #ff6961;
+}
+
+#capital-lock {
+  background: #09090b !important;
+}
+
+.lock-brand h1,
+.lock-center svg {
+  color: #ffffff !important;
+}
+
+::selection {
+  background: #ffffff;
+  color: #09090b;
+}
