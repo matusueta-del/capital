@@ -96,68 +96,15 @@ function render() {
     .map(t => `<button data-tab="${t}" class="${tab===t?'active':''}">${t}</button>`).join('');
 
   const p = state.checks.filter(pending);
-  const paid = state.checks.filter(c => c.status==='Cobrado');
-  const rejected = state.checks.filter(c => c.status==='Rechazado');
-  const ready = p.filter(c => clearing(c.due)<=today());
-  const invested = sum(p,c=>c.cost);
-  const risk = sum(rejected,c=>c.cost);
-  const nominal = sum(p,c=>c.amount);
-
   if(tab==='Inicio') {
     main.innerHTML = `
+      <button data-tab="Nuevo">+ Nueva operación</button>
       <section>
-        <small>CAPITAL TOTAL ACTUAL</small>
-        <h2 class="gold">${money(state.balance+invested+risk)}</h2>
-        <hr>
         <small>DISPONIBLE PARA PRESTAR</small>
         <h2 class="${availableTone(state.balance)}">${money(state.balance)}</h2>
       </section>
-      ${ready.length ? `
-      <section class="attention">
-        <small>ACREDITACIONES PENDIENTES</small>
-        <h3>${ready.length} cheques para confirmar</h3>
-        <h2 class="gold">${money(sum(ready,c=>c.amount))}</h2>
-        ${ready.map(c=>`
-          <label class="checkrow">
-            <input type="checkbox" class="collect" value="${esc(c.id)}" checked>
-            <span>${esc(c.name)}<br>
-            <small>${fmt(clearing(c.due))}</small></span>
-            <strong>${money(c.amount)}</strong>
-          </label>`).join('')}
-        <p id="collectTotal"></p>
-        <button id="confirmCollect">Confirmar cobros seleccionados</button>
-      </section>`:''}
-      <div class="grid">
-        ${card('Capital invertido',money(invested))}
-        ${card('Pendiente de cobro',money(nominal))}
-        ${card('Ganancia pendiente',money(sum(p,gain)))}
-        ${card('Ganancia histórica',money(sum(paid,gain)))}
-        ${card('Capital proyectado',money(state.balance+nominal+risk))}
-        ${card('Capital en riesgo',money(risk))}
-        ${card('En cartera',p.length)}
-        ${card('Cobrados',paid.length)}
-      </div>
-      <h3>Próximos cobros</h3>
-      ${p.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)
-        .map(c=>`<section><small>${fmt(clearing(c.due))}</small>
-        <h3>${esc(c.name)}</h3><strong>${money(c.amount)}</strong></section>`).join('')
-        || '<p>Sin operaciones pendientes.</p>'}
-      <button data-tab="Nuevo">+ Nueva operación</button>`;
-
-    if(ready.length) {
-      const refresh = () => {
-        const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
-        const total = sum(ready.filter(c=>ids.includes(c.id)),c=>c.amount);
-        document.querySelector('#collectTotal').textContent =
-          'Nuevo disponible: '+money(state.balance+total);
-      };
-      document.querySelectorAll('.collect').forEach(x=>x.onchange=refresh);
-      document.querySelector('#confirmCollect').onclick = () => {
-        const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
-        collect(ids);
-      };
-      refresh();
-    }
+      ${card('Cheques en cartera',p.length)}
+    `;
   }
 
   else if(tab==='Cartera'||tab==='Agenda') {
@@ -1593,6 +1540,68 @@ function reportChart(month) {
   `;
 }
 
+function renderPortfolioSummary() {
+  const p = state.checks.filter(pending);
+  const paid = state.checks.filter(c => c.status==='Cobrado');
+  const rejected = state.checks.filter(c => c.status==='Rechazado');
+  const ready = p.filter(c => clearing(c.due)<=today());
+  const invested = sum(p,c=>c.cost);
+  const risk = sum(rejected,c=>c.cost);
+  const nominal = sum(p,c=>c.amount);
+
+  document.querySelector('#reportPortfolio').innerHTML = `
+      <h3>Resumen de cartera</h3>
+      <section>
+        <small>CAPITAL TOTAL ACTUAL</small>
+        <h2 class="gold">${money(state.balance+invested+risk)}</h2>
+      </section>
+      ${ready.length ? `
+      <section class="attention">
+        <small>ACREDITACIONES PENDIENTES</small>
+        <h3>${ready.length} cheques para confirmar</h3>
+        <h2 class="gold">${money(sum(ready,c=>c.amount))}</h2>
+        ${ready.map(c=>`
+          <label class="checkrow">
+            <input type="checkbox" class="collect" value="${esc(c.id)}" checked>
+            <span>${esc(c.name)}<br>
+            <small>${fmt(clearing(c.due))}</small></span>
+            <strong>${money(c.amount)}</strong>
+          </label>`).join('')}
+        <p id="collectTotal"></p>
+        <button id="confirmCollect">Confirmar cobros seleccionados</button>
+      </section>`:''}
+      <div class="grid">
+        ${card('Capital invertido',money(invested))}
+        ${card('Pendiente de cobro',money(nominal))}
+        ${card('Ganancia pendiente',money(sum(p,gain)))}
+        ${card('Ganancia histórica',money(sum(paid,gain)))}
+        ${card('Capital proyectado',money(state.balance+nominal+risk))}
+        ${card('Capital en riesgo',money(risk))}
+        ${card('Cobrados',paid.length)}
+      </div>
+      <h3>Próximos cobros</h3>
+      ${p.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)
+        .map(c=>`<section><small>${fmt(clearing(c.due))}</small>
+        <h3>${esc(c.name)}</h3><strong>${money(c.amount)}</strong></section>`).join('')
+        || '<p>Sin operaciones pendientes.</p>'}
+    `;
+
+  if(ready.length) {
+    const refresh = () => {
+      const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+      const total = sum(ready.filter(c=>ids.includes(c.id)),c=>c.amount);
+      document.querySelector('#collectTotal').textContent =
+        'Nuevo disponible: '+money(state.balance+total);
+    };
+    document.querySelectorAll('.collect').forEach(x=>x.onchange=refresh);
+    document.querySelector('#confirmCollect').onclick = () => {
+      const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+      collect(ids);
+    };
+    refresh();
+  }
+}
+
 function renderReports() {
 
   const r = reportData(reportMonth);
@@ -1631,6 +1640,7 @@ function renderReports() {
   main.innerHTML = `
 
     <h2>Reportes</h2>
+    <div id="reportPortfolio"></div>
 
     <section>
       <small>PERÍODO SELECCIONADO</small>
@@ -1832,6 +1842,8 @@ function renderReports() {
       </small>
     </p>
   `;
+
+  renderPortfolioSummary();
 
   document.querySelector('#reportPrev')
     .onclick=()=>{
