@@ -91,6 +91,40 @@ function card(label,value) {
     <h3 class="gold">${value}</h3></section>`;
 }
 
+function renderPendingCollections(checks) {
+  const ready = checks.filter(c => clearing(c.due)<=today());
+  if(!ready.length)return;
+
+  main.insertAdjacentHTML('beforeend',`
+    <section class="attention">
+      <small>ACREDITACIONES PENDIENTES</small>
+      <h3>${ready.length} cheques para confirmar</h3>
+      <h2 class="gold">${money(sum(ready,c=>c.amount))}</h2>
+      ${ready.map(c=>`
+        <label class="checkrow">
+          <input type="checkbox" class="collect" value="${esc(c.id)}" checked>
+          <span>${esc(c.name)}<br>
+          <small>${fmt(clearing(c.due))}</small></span>
+          <strong>${money(c.amount)}</strong>
+        </label>`).join('')}
+      <p id="collectTotal"></p>
+      <button id="confirmCollect">Confirmar cobros seleccionados</button>
+    </section>
+  `);
+
+  const refresh = () => {
+    const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+    const total = sum(ready.filter(c=>ids.includes(c.id)),c=>c.amount);
+    document.querySelector('#collectTotal').textContent = 'Nuevo disponible: '+money(state.balance+total);
+  };
+  document.querySelectorAll('.collect').forEach(x=>x.onchange=refresh);
+  document.querySelector('#confirmCollect').onclick = () => {
+    const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
+    collect(ids);
+  };
+  refresh();
+}
+
 function render() {
   nav.innerHTML = ['Inicio','Cartera','Nuevo','Simular','Agenda','Ajustes']
     .map(t => `<button data-tab="${t}" class="${tab===t?'active':''}">${t}</button>`).join('');
@@ -105,6 +139,14 @@ function render() {
       </section>
       ${card('Cheques en cartera',p.length)}
     `;
+    renderPendingCollections(p);
+    main.insertAdjacentHTML('beforeend',`
+      <h3>Próximos cobros</h3>
+      ${p.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)
+        .map(c=>`<section><small>${fmt(clearing(c.due))}</small>
+        <h3>${esc(c.name)}</h3><strong>${money(c.amount)}</strong></section>`).join('')
+        || '<p>Sin operaciones pendientes.</p>'}
+    `);
   }
 
   else if(tab==='Cartera'||tab==='Agenda') {
@@ -1544,7 +1586,6 @@ function renderPortfolioSummary() {
   const p = state.checks.filter(pending);
   const paid = state.checks.filter(c => c.status==='Cobrado');
   const rejected = state.checks.filter(c => c.status==='Rechazado');
-  const ready = p.filter(c => clearing(c.due)<=today());
   const invested = sum(p,c=>c.cost);
   const risk = sum(rejected,c=>c.cost);
   const nominal = sum(p,c=>c.amount);
@@ -1555,21 +1596,6 @@ function renderPortfolioSummary() {
         <small>CAPITAL TOTAL ACTUAL</small>
         <h2 class="gold">${money(state.balance+invested+risk)}</h2>
       </section>
-      ${ready.length ? `
-      <section class="attention">
-        <small>ACREDITACIONES PENDIENTES</small>
-        <h3>${ready.length} cheques para confirmar</h3>
-        <h2 class="gold">${money(sum(ready,c=>c.amount))}</h2>
-        ${ready.map(c=>`
-          <label class="checkrow">
-            <input type="checkbox" class="collect" value="${esc(c.id)}" checked>
-            <span>${esc(c.name)}<br>
-            <small>${fmt(clearing(c.due))}</small></span>
-            <strong>${money(c.amount)}</strong>
-          </label>`).join('')}
-        <p id="collectTotal"></p>
-        <button id="confirmCollect">Confirmar cobros seleccionados</button>
-      </section>`:''}
       <div class="grid">
         ${card('Capital invertido',money(invested))}
         ${card('Pendiente de cobro',money(nominal))}
@@ -1579,27 +1605,7 @@ function renderPortfolioSummary() {
         ${card('Capital en riesgo',money(risk))}
         ${card('Cobrados',paid.length)}
       </div>
-      <h3>Próximos cobros</h3>
-      ${p.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)
-        .map(c=>`<section><small>${fmt(clearing(c.due))}</small>
-        <h3>${esc(c.name)}</h3><strong>${money(c.amount)}</strong></section>`).join('')
-        || '<p>Sin operaciones pendientes.</p>'}
     `;
-
-  if(ready.length) {
-    const refresh = () => {
-      const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
-      const total = sum(ready.filter(c=>ids.includes(c.id)),c=>c.amount);
-      document.querySelector('#collectTotal').textContent =
-        'Nuevo disponible: '+money(state.balance+total);
-    };
-    document.querySelectorAll('.collect').forEach(x=>x.onchange=refresh);
-    document.querySelector('#confirmCollect').onclick = () => {
-      const ids = [...document.querySelectorAll('.collect:checked')].map(x=>x.value);
-      collect(ids);
-    };
-    refresh();
-  }
 }
 
 function renderReports() {
