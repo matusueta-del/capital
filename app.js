@@ -110,7 +110,7 @@ function render() {
         <h2 class="gold">${money(state.balance+invested+risk)}</h2>
         <hr>
         <small>DISPONIBLE PARA PRESTAR</small>
-        <h2 class="positive">${money(state.balance)}</h2>
+        <h2 class="${availableTone(state.balance)}">${money(state.balance)}</h2>
       </section>
       ${ready.length ? `
       <section class="attention">
@@ -249,19 +249,14 @@ function render() {
 
       const old=state.checks.find(x=>x.id===edit?.id);
       if(old?.status==='Cobrado')return;
-      const debit=round(v.cost-(old?.cost||0));
-
-      if(debit>state.balance){
-        alert('Saldo disponible insuficiente.');
-        return;
-      }
+      const { debit, balance }=checkBalance(state.balance,v.cost,old?.cost);
 
       const record={...old,...v,id:old?.id||crypto.randomUUID(),
         status:old?.status||'En cartera'};
 
       const next={
         ...state,
-        balance:round(state.balance-debit),
+        balance,
         checks:[...state.checks.filter(x=>x.id!==record.id),record],
         movements:[...state.movements,{
           date:today(),type:old?'Ajuste de operación':'Compra',
@@ -269,7 +264,10 @@ function render() {
         }]
       };
 
-      if(confirm('¿Confirmar operación?')) {
+      const message=balance<0
+        ? 'El disponible quedará en '+money(balance)+'. ¿Confirmás la operación?'
+        : '¿Confirmar operación?';
+      if(confirm(message)) {
         if(await save(next))go('Inicio');
       }
     };
@@ -381,6 +379,13 @@ function priceCheck(amount, rate, days, manualFee = '', actualPaid = '') {
   return { cost, profit: round(amount - cost), adjusted };
 }
 
+function checkBalance(balance, cost, previousCost = 0) {
+  const debit = round(cost - previousCost);
+  return { debit, balance: round(balance - debit) };
+}
+
+const availableTone = balance => balance < 0 ? 'negative' : 'positive';
+
 function calculate(f){
   const v=Object.fromEntries(new FormData(f));
   const rateEntered = v.rate.trim() !== '';
@@ -392,6 +397,8 @@ function calculate(f){
   const ok=rateEntered && price && v.start && v.due && v.due>=v.start;
   delete v.actual;
   delete v.fee;
+  const old=state.checks.find(item=>item.id===edit?.id);
+  const balance=price?checkBalance(state.balance,price.cost,old?.cost).balance:state.balance;
 
   document.querySelector('#calc').innerHTML=ok?`
     <small>Acreditación estimada: ${fmt(credit)}</small>
@@ -401,7 +408,7 @@ function calculate(f){
     <small>${price.adjusted?'Cobro manual':'Cobro calculado · mínimo 8%'}</small>
     <h2 class="positive">${money(price.profit)}</h2>
     <small>Rentabilidad efectiva: ${(price.profit/price.cost*100).toFixed(2)}%</small>
-    <p>Disponible: ${money(state.balance)}</p>
+    <p>Disponible después de operar: <strong class="${availableTone(balance)}">${money(balance)}</strong></p>
   `:'Usá punto o coma para los decimales, sin separador de miles. Revisá las fechas y que el cobro sea menor al nominal.';
   return ok?{...v,cost:price.cost}:null;
 }
@@ -1335,6 +1342,7 @@ function updateQuote() {
   const nominal = sum(results,r=>r.amount);
   const cost = sum(results,r=>r.cost);
   const profit = sum(results,r=>r.profit);
+  const { balance } = checkBalance(state.balance,cost);
 
   summary.innerHTML=`
     <small>RESUMEN DE COTIZACIÓN</small>
@@ -1372,16 +1380,12 @@ function updateQuote() {
     <h3>${money(state.balance)}</h3>
 
     <small>Disponible después de operar</small>
-    <h3 class="${state.balance>=cost
-      ?'positive':'danger'}">
-      ${money(state.balance-cost)}
+    <h3 class="${availableTone(balance)}">
+      ${money(balance)}
     </h3>
 
-    ${cost>state.balance?`
-      <p style="color:#ef7777">
-        Capital disponible insuficiente
-        para esta cotización.
-      </p>
+    ${balance<0?`
+      <p class="negative">Si registrás estas operaciones, el disponible quedará en negativo.</p>
     `:''}
   `;
 }
