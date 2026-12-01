@@ -211,7 +211,7 @@ function render() {
         <label>Número de cheque<input name="number" value="${esc(c.number)}"></label>
         <label>Banco<input name="bank" value="${esc(c.bank)}"></label>
         <label>Importe nominal
-          <input name="amount" type="number" min="0.01" step="0.01" required value="${c.amount??''}">
+          <input name="amount" type="text" inputmode="decimal" required value="${c.amount??''}">
         </label>
         <label>Fecha de compra
           <input name="start" type="date" required value="${c.start||today()}">
@@ -220,13 +220,13 @@ function render() {
           <input name="due" type="date" required value="${c.due||today()}">
         </label>
         <label>Tasa cada 30 días (%)
-          <input name="rate" type="number" min="0" step="0.01" required value="${c.rate??8}">
+          <input name="rate" type="text" inputmode="decimal" required value="${c.rate??8}">
         </label>
         <label>Importe a cobrar manualmente (opcional)
-          <input name="fee" type="number" min="0" step="0.01" inputmode="decimal">
+          <input name="fee" type="text" inputmode="decimal">
         </label>
         <label>Importe efectivamente pagado (opcional)
-          <input name="actual" type="number" min="0.01" step="0.01" value="${c.id?c.cost:''}">
+          <input name="actual" type="text" inputmode="decimal" value="${c.id?c.cost:''}">
         </label>
         <section id="calc"></section>
         <button type="submit">${tab==='Simular'?'Pasar a nueva operación':'Guardar operación'}</button>
@@ -359,6 +359,12 @@ function validBackup(a){
     new Set(a.checks.map(c=>c.id)).size===a.checks.length;
 }
 
+function readDecimal(input) {
+  const value = String(input ?? '').trim();
+  if (!/^(?:[0-9]+(?:[.,][0-9]{0,2})?|[.,][0-9]{1,2})$/.test(value)) return NaN;
+  return Number(value.replace(',', '.'));
+}
+
 const minimumCheckRate = 8;
 
 function priceCheck(amount, rate, days, manualFee = '', actualPaid = '') {
@@ -368,10 +374,9 @@ function priceCheck(amount, rate, days, manualFee = '', actualPaid = '') {
   const minimumFee = Math.ceil(Math.round(amount * 100) * minimumCheckRate / 100) / 100;
   const automaticFee = Math.max(minimumFee, round(amount * rate / 100 * days / 30));
   const adjusted = manualFee !== '' || actualPaid !== '';
-  const cost = actualPaid !== '' ? round(Number(actualPaid))
-    : round(amount - (manualFee !== '' ? Number(manualFee) : automaticFee));
-  if (!Number.isFinite(cost) || cost <= 0 || cost > amount
-      || (manualFee !== '' && Number(manualFee) < 0)) return null;
+  const cost = actualPaid !== '' ? round(readDecimal(actualPaid))
+    : round(amount - (manualFee !== '' ? readDecimal(manualFee) : automaticFee));
+  if (!Number.isFinite(cost) || cost <= 0 || cost > amount) return null;
 
   return { cost, profit: round(amount - cost), adjusted };
 }
@@ -379,8 +384,8 @@ function priceCheck(amount, rate, days, manualFee = '', actualPaid = '') {
 function calculate(f){
   const v=Object.fromEntries(new FormData(f));
   const rateEntered = v.rate.trim() !== '';
-  v.amount=Number(v.amount);
-  v.rate=Number(v.rate);
+  v.amount=readDecimal(v.amount);
+  v.rate=readDecimal(v.rate);
   const credit=clearing(v.due);
   const days=(Date.parse(credit)-Date.parse(v.start))/86400000;
   const price=priceCheck(v.amount, v.rate, days, v.fee, v.actual);
@@ -397,7 +402,7 @@ function calculate(f){
     <h2 class="positive">${money(price.profit)}</h2>
     <small>Rentabilidad efectiva: ${(price.profit/price.cost*100).toFixed(2)}%</small>
     <p>Disponible: ${money(state.balance)}</p>
-  `:'Ingresá importes y fechas válidos. El cobro debe ser menor al nominal.';
+  `:'Usá punto o coma para los decimales, sin separador de miles. Revisá las fechas y que el cobro sea menor al nominal.';
   return ok?{...v,cost:price.cost}:null;
 }
 
@@ -422,7 +427,7 @@ async function collect(ids){
 function movement(sign){
   const raw=prompt(sign===1?'Importe del aporte':'Importe del retiro');
   if(raw===null)return;
-  const n=round(Number(raw.replace(',','.')));
+  const n=round(readDecimal(raw));
   if(!Number.isFinite(n)||n<=0){
     alert('Importe inválido. Ingresalo sin separador de miles.');
     return;
@@ -1056,8 +1061,7 @@ function renderQuote() {
       <small>COTIZACIÓN MÚLTIPLE</small>
 
       <label>Tasa cada 30 días (%)
-        <input id="quoteRate" type="number"
-          min="0" step="0.01"
+        <input id="quoteRate" type="text" inputmode="decimal"
           value="${esc(quoteRate)}">
       </label>
 
@@ -1173,9 +1177,7 @@ function drawQuoteChecks() {
         </div>
 
         <label>Importe nominal ($)
-          <input type="number"
-            min="0.01" step="0.01"
-            inputmode="decimal"
+          <input type="text" inputmode="decimal"
             data-quote-amount="${i}"
             placeholder="0,00"
             value="${esc(c.amount)}">
@@ -1188,8 +1190,7 @@ function drawQuoteChecks() {
         </label>
 
         <label>Importe a cobrar manualmente (opcional)
-          <input type="number" min="0" step="0.01"
-            inputmode="decimal"
+          <input type="text" inputmode="decimal"
             data-quote-fee="${i}"
             placeholder="Automático · mínimo 8%"
             value="${esc(c.fee)}">
@@ -1246,11 +1247,11 @@ function drawQuoteChecks() {
 
 function quoteResults() {
 
-  const rate = Number(quoteRate);
+  const rate = readDecimal(quoteRate);
 
   return quoteChecks.map(c=>{
 
-    const amount = Number(c.amount);
+    const amount = readDecimal(c.amount);
     const deposit = businessDay(c.due);
     const credit = clearing(deposit);
 
@@ -1307,7 +1308,7 @@ function updateQuote() {
       </h3>
     `:`
       <small>
-        Ingresá un importe y fechas válidas. El cobro debe ser menor al nominal.
+        Usá punto o coma para los decimales, sin separador de miles. Revisá las fechas y que el cobro sea menor al nominal.
       </small>
     `;
   });
