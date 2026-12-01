@@ -222,6 +222,9 @@ function render() {
         <label>Tasa cada 30 días (%)
           <input name="rate" type="number" min="0" step="0.01" required value="${c.rate??8}">
         </label>
+        <label>Importe a cobrar manualmente (opcional)
+          <input name="fee" type="number" min="0" step="0.01" inputmode="decimal">
+        </label>
         <label>Importe efectivamente pagado (opcional)
           <input name="actual" type="number" min="0.01" step="0.01" value="${c.id?c.cost:''}">
         </label>
@@ -230,7 +233,11 @@ function render() {
       </form>`;
 
     const f=document.querySelector('#form');
-    f.oninput=()=>calculate(f);
+    f.oninput=event=>{
+      if(event.target.name==='fee') f.elements.actual.value='';
+      if(event.target.name==='actual') f.elements.fee.value='';
+      calculate(f);
+    };
     f.onsubmit=async e=>{
       e.preventDefault();
       if(saving)return;
@@ -352,30 +359,46 @@ function validBackup(a){
     new Set(a.checks.map(c=>c.id)).size===a.checks.length;
 }
 
+const minimumCheckRate = 8;
+
+function priceCheck(amount, rate, days, manualFee = '', actualPaid = '') {
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(rate) || rate < 0
+      || !Number.isFinite(days) || days < 0) return null;
+
+  const minimumFee = Math.ceil(Math.round(amount * 100) * minimumCheckRate / 100) / 100;
+  const automaticFee = Math.max(minimumFee, round(amount * rate / 100 * days / 30));
+  const adjusted = manualFee !== '' || actualPaid !== '';
+  const cost = actualPaid !== '' ? round(Number(actualPaid))
+    : round(amount - (manualFee !== '' ? Number(manualFee) : automaticFee));
+  if (!Number.isFinite(cost) || cost <= 0 || cost > amount
+      || (manualFee !== '' && Number(manualFee) < 0)) return null;
+
+  return { cost, profit: round(amount - cost), adjusted };
+}
+
 function calculate(f){
   const v=Object.fromEntries(new FormData(f));
+  const rateEntered = v.rate.trim() !== '';
   v.amount=Number(v.amount);
   v.rate=Number(v.rate);
   const credit=clearing(v.due);
   const days=(Date.parse(credit)-Date.parse(v.start))/86400000;
-  v.cost=v.actual?round(Number(v.actual)):
-    round(v.amount*(1-v.rate/100*days/30));
+  const price=priceCheck(v.amount, v.rate, days, v.fee, v.actual);
+  const ok=rateEntered && price && v.start && v.due && v.due>=v.start;
   delete v.actual;
-  const ok=v.amount>0 && v.cost>0 && v.cost<=v.amount &&
-    v.rate>=0 && days>=0 && v.due>=v.start &&
-    Number.isFinite(v.cost);
+  delete v.fee;
 
   document.querySelector('#calc').innerHTML=ok?`
     <small>Acreditación estimada: ${fmt(credit)}</small>
     <p>Plazo total: ${days} días</p>
     <small>Importe a desembolsar</small>
-    <h2 class="gold">${money(v.cost)}</h2>
-    <small>Utilidad</small>
-    <h2 class="positive">${money(gain(v))}</h2>
-    <small>Rentabilidad efectiva: ${(gain(v)/v.cost*100).toFixed(2)}%</small>
+    <h2 class="gold">${money(price.cost)}</h2>
+    <small>${price.adjusted?'Cobro manual':'Cobro calculado · mínimo 8%'}</small>
+    <h2 class="positive">${money(price.profit)}</h2>
+    <small>Rentabilidad efectiva: ${(price.profit/price.cost*100).toFixed(2)}%</small>
     <p>Disponible: ${money(state.balance)}</p>
-  `:'Ingresá importes y fechas válidos.';
-  return ok?v:null;
+  `:'Ingresá importes y fechas válidos. El cobro debe ser menor al nominal.';
+  return ok?{...v,cost:price.cost}:null;
 }
 
 async function collect(ids){
@@ -1164,6 +1187,14 @@ function drawQuoteChecks() {
             value="${esc(c.due)}">
         </label>
 
+        <label>Importe a cobrar manualmente (opcional)
+          <input type="number" min="0" step="0.01"
+            inputmode="decimal"
+            data-quote-fee="${i}"
+            placeholder="Automático · mínimo 8%"
+            value="${esc(c.fee)}">
+        </label>
+
         <div id="quoteResult${i}"></div>
       </section>
     `).join('');
@@ -1188,6 +1219,13 @@ function drawQuoteChecks() {
         el.dataset.quoteDue
       )].due=el.value;
 
+      updateQuote();
+    };
+  });
+
+  document.querySelectorAll('[data-quote-fee]').forEach(el=>{
+    el.oninput=()=>{
+      quoteChecks[Number(el.dataset.quoteFee)].fee=el.value;
       updateQuote();
     };
   });
@@ -1221,23 +1259,9 @@ function quoteResults() {
       Date.parse(quoteStart)
     ) / 86400000;
 
-    const cost = round(
-      amount*(1-rate/100*days/30)
-    );
-
-    const valid =
-      quoteRate.trim()!=='' &&
-      Number.isFinite(rate) &&
-      rate>=0 &&
-      Number.isFinite(amount) &&
-      amount>0 &&
-      Number.isFinite(cost) &&
-      cost>0 &&
-      cost<=amount &&
-      !!quoteStart &&
-      !!c.due &&
-      c.due>=quoteStart &&
-      days>=0;
+    const price = priceCheck(amount, rate, days, c.fee);
+    const valid = quoteRate.trim()!=='' && !!price &&
+      !!quoteStart && !!c.due && c.due>=quoteStart;
 
     return {
       amount,
@@ -1245,8 +1269,7 @@ function quoteResults() {
       deposit,
       credit,
       days,
-      cost,
-      profit:round(amount-cost),
+      ...price,
       valid
     };
   });
@@ -1278,13 +1301,13 @@ function updateQuote() {
         ${money(r.cost)}
       </h3>
 
-      <small>Utilidad</small>
+      <small>${r.adjusted?'Cobro manual':'Cobro calculado · mínimo 8%'}</small>
       <h3 class="positive">
         ${money(r.profit)}
       </h3>
     `:`
       <small>
-        Ingresá un importe y fechas válidas.
+        Ingresá un importe y fechas válidas. El cobro debe ser menor al nominal.
       </small>
     `;
   });
@@ -1376,7 +1399,7 @@ function quoteText() {
     '',
     '*COTIZACIÓN DE CHEQUES*',
     'Fecha: '+fmt(quoteStart),
-    'Tasa: '+quoteRate+'% cada 30 días',
+    'Tasa de referencia: '+quoteRate+'% cada 30 días',
     ''
   ];
 
