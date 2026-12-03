@@ -2234,7 +2234,7 @@ try {
 
 async function refreshCapital() {
   if (capitalRefresh?.disabled) return;
-  if (capitalRefresh) capitalRefresh.disabled = true;
+  document.querySelectorAll('[data-capital-refresh]').forEach(button => { button.disabled = true; });
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
     await registration?.update();
@@ -2245,8 +2245,9 @@ async function refreshCapital() {
   window.location.reload();
 }
 
-capitalRefresh?.addEventListener('click', () => {
-  if (saving || capitalRefresh.disabled) return;
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-capital-refresh]');
+  if (!button || saving || button.disabled) return;
   const message = ['Nuevo', 'Simular'].includes(tab)
     ? '¿Querés recargar Capittal? Se perderán los cambios que todavía no guardaste.'
     : '¿Querés recargar Capittal? Los datos guardados se conservan.';
@@ -2255,7 +2256,7 @@ capitalRefresh?.addEventListener('click', () => {
 
 window.startDailyRefresh({
   key: 'capittal-last-refresh-day',
-  canReload: () => Boolean(db && !saving && !capitalRefresh?.hidden &&
+  canReload: () => Boolean(db && !saving && !capitalRefresh?.hidden && !document.body.classList.contains('capital-locked') &&
     !document.querySelector('dialog[open], [aria-busy=true], #receivedLoanForm:not([hidden])') &&
     !['Nuevo', 'Simular'].includes(tab)),
   reload: refreshCapital

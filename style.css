@@ -404,45 +404,33 @@ nav button.active {
 
 /* Encabezado */
 
-header {
-  display: flex;
+.capital-header {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) 44px minmax(52px, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  text-align: left;
 }
 
-header h1 {
-  font-size: clamp(25px, 7vw, 34px);
-  letter-spacing: 5px;
+.capital-brand h1 {
   color: #ffffff;
-}
-
-header small {
-  letter-spacing: 3px;
-  font-size: 10px;
-}
-
-.capital-brand {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 72px;
-}
-
-.capital-brand h1,
-.lock-brand h1 {
-  display: flex;
-  align-items: center;
+  font-size: clamp(25px, 8.8vw, 40px);
   line-height: 1.15;
+  letter-spacing: .03em;
   white-space: nowrap;
 }
 
+.capital-brand small {
+  letter-spacing: 2px;
+  font-size: 9px;
+}
+
 .brand-logo {
-  width: 1.32em;
-  height: 1.08em;
-  margin-inline: -.06em .10em;
+  justify-self: end;
+  width: clamp(52px, 15vw, 72px);
+  height: auto;
+  border-radius: 22%;
   object-fit: contain;
-  flex: none;
 }
 
 /* Checks plateados */
@@ -540,9 +528,8 @@ nav button svg {
 .capital-refresh {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
+  width: 44px;
   min-height: 44px;
-  margin-inline-start: auto;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -553,8 +540,7 @@ nav button svg {
 .capital-refresh svg { width: 20px; height: 20px; }
 .capital-refresh:focus-visible { outline: 2px solid var(--blue); }
 @media (max-width: 380px) {
-  header { gap: 6px; }
-  .capital-brand { min-height: 56px; }
+  .capital-header { gap: 6px; }
   nav { gap: 3px; padding-inline: 5px; }
   nav button { font-size: 10px; }
 }

@@ -121,11 +121,6 @@
     screen.id = 'capital-lock';
 
     screen.innerHTML = `
-      <div class="lock-brand">
-        <h1 aria-label="Capittal"><span aria-hidden="true">CAPI</span><img src="logo-tt.png" class="brand-logo" alt=""><span aria-hidden="true">AL</span></h1>
-        <small>PRIVATE FINANCE</small>
-      </div>
-
       <div class="lock-center">
         <svg width="82" height="82"
           viewBox="0 0 100 100"
@@ -141,7 +136,7 @@
           M33 68Q50 82 67 68"/>
         </svg>
 
-        <h2>CAPITTAL bloqueado</h2>
+        <h2>Capittal bloqueado</h2>
         <p>Verificá tu identidad para continuar</p>
 
         <button id="capital-unlock">
@@ -156,6 +151,13 @@
       </small>
     `;
 
+    const header = document.querySelector('body > .capital-header')?.cloneNode(true);
+    if (header) {
+      const refresh = header.querySelector('[data-capital-refresh]');
+      refresh.removeAttribute('id');
+      refresh.hidden = false;
+      screen.prepend(header);
+    }
     document.body.appendChild(screen);
 
     document.getElementById('capital-unlock')

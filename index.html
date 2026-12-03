@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.json?v=31">
   <link rel="apple-touch-icon" href="capittal-brote-verde.png">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=32">
   <title>CAPITTAL</title>
 
   <style>
@@ -35,16 +35,9 @@
       color: #f8f5ed;
     }
 
-    .lock-brand h1 {
-      color: #ffffff;
-      font-size: clamp(28px, 8.8vw, 40px);
-      letter-spacing: 5px;
-      margin: 0;
-    }
-
-    .lock-brand small {
-      font-size: 10px;
-      letter-spacing: 4px;
+    #capital-lock > .capital-header {
+      width: 100%;
+      margin: 0 auto;
     }
 
     .lock-center {
@@ -89,26 +82,27 @@
 </head>
 
 <body>
-  <header>
+  <header class="capital-header">
   <div class="capital-brand">
-    <h1 aria-label="Capittal"><span aria-hidden="true">CAPI</span><img src="logo-tt.png" class="brand-logo" alt=""><span aria-hidden="true">AL</span></h1>
+    <h1>Capittal</h1>
     <small>PRIVATE FINANCE</small>
   </div>
-  <button id="refreshCapital" class="capital-refresh" type="button"
+  <button id="refreshCapital" class="capital-refresh" data-capital-refresh type="button"
           aria-label="Recargar Capittal" title="Recargar Capittal" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M20 5v5h-5"/><path d="M20 10a8 8 0 1 0 0 4"/>
     </svg>
   </button>
+  <img class="brand-logo" src="capittal-brote-verde.png" alt="" width="64" height="64">
 </header>
 
   <main id="main"></main>
   <nav id="nav"></nav>
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="auth.js"></script>
+  <script src="auth.js?v=32"></script>
   <script src="daily-refresh.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
