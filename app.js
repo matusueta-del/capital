@@ -1940,27 +1940,42 @@ function exportReport() {
   );
 }
 
+const capitalNavIcons = {
+  Inicio: '<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',
+  Cartera: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>',
+  Reportes: '<path d="M3 20h18M5 16l5-6 4 3 6-9"/>',
+  Simular: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h1m3 0h1m3 0h.01M8 15h1m3 0h1m3 0h.01M8 18h1m3 0h1m3 0h.01"/>',
+  Agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  Ajustes: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--nav-icon-bg,#141416)"/><circle cx="15" cy="17" r="2" fill="var(--nav-icon-bg,#141416)"/>'
+};
+const capitalRefresh = document.getElementById('refreshCapital');
+
+capitalRefresh?.addEventListener('click', async () => {
+  if (saving || !window.confirm('¿Querés recargar Capittal? Los datos guardados se conservan.')) return;
+  capitalRefresh.disabled = true;
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.update();
+  } catch {
+    // The installed version remains available if the network is offline.
+  }
+  window.location.reload();
+});
+
 const renderBeforeReports = render;
 
 render = function() {
+  if (tab === 'Reportes') renderReports();
+  else renderBeforeReports();
 
-  if(tab==='Reportes'){
-    renderReports();
-  }else{
-    renderBeforeReports();
-  }
-
-  nav.innerHTML = [
-    'Inicio','Cartera','Reportes',
-    'Simular','Agenda','Ajustes'
-  ].map(t=>`
-    <button data-tab="${t}"
-      class="${
-        tab===t ||
-        (tab==='Nuevo'&&t==='Inicio')
-        ?'active':''
-      }">
-      ${t}
+  if (capitalRefresh) capitalRefresh.hidden = tab !== 'Inicio';
+  const active = tab === 'Nuevo' ? 'Inicio' : tab;
+  nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => `
+    <button type="button" data-tab="${name}" class="${active === name ? 'active' : ''}"
+      ${active === name ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+      <span>${name}</span>
     </button>
   `).join('');
 };
