@@ -1461,6 +1461,7 @@ render = function() {
 
 let reportMonth = today().slice(0,7);
 let reportDay = today();
+const selectedDailyChecks = new Set();
 
 const reportMonths = [
   'Enero','Febrero','Marzo',
@@ -1634,7 +1635,8 @@ function dailyOperations(date) {
 function renderDailyOperations() {
   const operations = dailyOperations(reportDay);
   const active = operations.filter(check => check.status !== 'Rechazado');
-  document.querySelector('#reportDailyResults').innerHTML = operations.length ? `
+  const results = document.querySelector('#reportDailyResults');
+  results.innerHTML = operations.length ? `
     <p>${operations.length} ${operations.length === 1 ? 'operación' : 'operaciones'}</p>
     <div class="row">
       <div><small>Importe nominal total</small><h3>${money(sum(operations, check => check.amount))}</h3></div>
@@ -1642,9 +1644,16 @@ function renderDailyOperations() {
       <div><small>Ganancia estimada</small><h3>${money(sum(active, gain))}</h3></div>
     </div>
     <small>La ganancia estimada excluye las operaciones rechazadas.</small>
-    ${operations.map(check => `
+    <div class="row daily-share-actions">
+      <button type="button" id="selectDailyChecks">Seleccionar todas</button>
+      <button type="button" id="shareDailyChecks" disabled>Compartir selección</button>
+    </div>
+    ${operations.map((check, index) => `
       <hr>
-      <h3>${esc(check.name)}</h3>
+      <label class="daily-check">
+        <input type="checkbox" data-daily-check="${index}" ${selectedDailyChecks.has(check.id) ? 'checked' : ''}>
+        <strong>${esc(check.name)}${check.number ? ' · Cheque ' + esc(check.number) : ''}</strong>
+      </label>
       <small>${esc(status(check))}</small>
       <p>
         Nominal: ${money(check.amount)}<br>
@@ -1655,6 +1664,79 @@ function renderDailyOperations() {
       </p>
     `).join('')}
   ` : '<p>No hay operaciones cargadas en este día.</p>';
+  if (!operations.length) return;
+
+  const boxes = [...results.querySelectorAll('[data-daily-check]')];
+  const selectAll = results.querySelector('#selectDailyChecks');
+  const share = results.querySelector('#shareDailyChecks');
+  const updateSelection = () => {
+    const count = boxes.filter(box => box.checked).length;
+    selectAll.textContent = count === boxes.length ? 'Quitar selección' : 'Seleccionar todas';
+    share.disabled = count === 0;
+    share.textContent = count ? `Compartir selección (${count})` : 'Compartir selección';
+  };
+  results.onchange = event => {
+    const box = event.target.closest('[data-daily-check]');
+    if (!box) return;
+    const id = operations[Number(box.dataset.dailyCheck)].id;
+    if (box.checked) selectedDailyChecks.add(id);
+    else selectedDailyChecks.delete(id);
+    updateSelection();
+  };
+  selectAll.onclick = () => {
+    const checked = boxes.some(box => !box.checked);
+    for (const [index, box] of boxes.entries()) {
+      box.checked = checked;
+      const id = operations[index].id;
+      if (checked) selectedDailyChecks.add(id);
+      else selectedDailyChecks.delete(id);
+    }
+    updateSelection();
+  };
+  share.onclick = () => {
+    const selected = operations.filter(check => selectedDailyChecks.has(check.id));
+    if (selected.length) void shareDailyOperations(selected);
+  };
+  updateSelection();
+}
+
+function dailyOperationsMessage(operations, date) {
+  const selectedProfit = sum(operations.filter(check => check.status !== 'Rechazado'), gain);
+  const lines = operations.map(check => [
+    check.name,
+    check.number && 'Cheque ' + check.number,
+    check.due && 'Vencimiento ' + fmt(check.due),
+    'Nominal ' + money(check.amount),
+    'Pagado ' + money(check.cost),
+    check.status === 'Rechazado' ? 'Rechazado' : 'Ganancia ' + money(gain(check))
+  ].filter(Boolean).join(' · '));
+  return [
+    `Capittal · Operaciones del ${fmt(date)} (${operations.length})`,
+    '',
+    ...lines,
+    '',
+    'Total nominal: ' + money(sum(operations, check => check.amount)),
+    'Total pagado: ' + money(sum(operations, check => check.cost)),
+    'Ganancia estimada: ' + money(selectedProfit)
+  ].join('\n');
+}
+
+async function shareDailyOperations(operations) {
+  const text = dailyOperationsMessage(operations, reportDay);
+  if (navigator.share && (!navigator.canShare || navigator.canShare({ text }))) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Mensaje copiado.');
+  } catch {
+    prompt('Copiá el mensaje:', text);
+  }
 }
 
 function renderReports() {
@@ -1909,7 +1991,9 @@ function renderReports() {
   renderDailyOperations();
 
   document.querySelector('#reportDay').onchange = event => {
-    reportDay = event.target.value || today();
+    const date = event.target.value || today();
+    if (date !== reportDay) selectedDailyChecks.clear();
+    reportDay = date;
     event.target.value = reportDay;
     renderDailyOperations();
   };

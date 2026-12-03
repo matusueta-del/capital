@@ -549,3 +549,33 @@ nav button {
   justify-content: center;
 }
 nav button.active { color: var(--blue); --nav-icon-bg: #252527; }
+
+
+#reportDay {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+#reportDay::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.daily-share-actions {
+  margin-top: 12px;
+}
+
+.daily-share-actions button:disabled {
+  opacity: .45;
+}
+
+.daily-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
