@@ -1779,9 +1779,10 @@ function renderReports() {
     <h2>Reportes</h2>
     <section>
       <h3>Operaciones por día</h3>
-      <label>Fecha de carga
+      <label class="report-date-label" for="reportDay">Fecha de carga</label>
+      <div class="report-date-control">
         <input type="date" id="reportDay" value="${reportDay}">
-      </label>
+      </div>
       <div id="reportDailyResults" aria-live="polite"></div>
     </section>
     <div id="reportPortfolio"></div>
@@ -2096,8 +2097,15 @@ const capitalNavIcons = {
   Ajustes: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--nav-icon-bg,#141416)"/><circle cx="15" cy="17" r="2" fill="var(--nav-icon-bg,#141416)"/>'
 };
 const capitalRefresh = document.getElementById('refreshCapital');
+const capitalRefreshTabKey = 'capittal-refresh-tab';
+try {
+  const previousTab = sessionStorage.getItem(capitalRefreshTabKey);
+  sessionStorage.removeItem(capitalRefreshTabKey);
+  if (previousTab === 'Nuevo' || Object.hasOwn(capitalNavIcons, previousTab)) tab = previousTab;
+} catch {}
 
 async function refreshCapital() {
+  if (capitalRefresh?.disabled) return;
   if (capitalRefresh) capitalRefresh.disabled = true;
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
@@ -2105,11 +2113,16 @@ async function refreshCapital() {
   } catch {
     // The installed version remains available if the network is offline.
   }
+  try { sessionStorage.setItem(capitalRefreshTabKey, tab); } catch {}
   window.location.reload();
 }
 
 capitalRefresh?.addEventListener('click', () => {
-  if (!saving && window.confirm('¿Querés recargar Capittal? Los datos guardados se conservan.')) void refreshCapital();
+  if (saving || capitalRefresh.disabled) return;
+  const message = ['Nuevo', 'Simular'].includes(tab)
+    ? '¿Querés recargar Capittal? Se perderán los cambios que todavía no guardaste.'
+    : '¿Querés recargar Capittal? Los datos guardados se conservan.';
+  if (window.confirm(message)) void refreshCapital();
 });
 
 window.startDailyRefresh({
@@ -2126,7 +2139,7 @@ render = function() {
   if (tab === 'Reportes') renderReports();
   else renderBeforeReports();
 
-  if (capitalRefresh) capitalRefresh.hidden = tab !== 'Inicio';
+  if (capitalRefresh) capitalRefresh.hidden = false;
   const active = tab === 'Nuevo' ? 'Inicio' : tab;
   nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => `
     <button type="button" data-tab="${name}" class="${active === name ? 'active' : ''}"

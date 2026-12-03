@@ -1,9 +1,9 @@
-const CACHE = 'capital-v21';
+const CACHE = 'capital-v22';
 
 const FILES = [
   './',
   './index.html',
-  './style.css',
+  './style.css?v=22',
   './app.js',
   './daily-refresh.js',
   './auth.js',

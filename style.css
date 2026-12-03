@@ -551,13 +551,36 @@ nav button {
 nav button.active { color: var(--blue); --nav-icon-bg: #252527; }
 
 
-#reportDay {
+.report-date-label {
   display: block;
-  box-sizing: border-box;
+}
+
+.report-date-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 6px 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #151515;
+}
+
+.report-date-control:focus-within {
+  outline: 1px solid var(--gold);
+}
+
+.report-date-control #reportDay {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   text-align: left;
+  outline: none;
 }
 
 #reportDay::-webkit-date-and-time-value {
