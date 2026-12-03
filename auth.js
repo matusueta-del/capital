@@ -122,7 +122,7 @@
 
     screen.innerHTML = `
       <div class="lock-brand">
-        <h1>CAPITTAL</h1>
+        <h1 aria-label="Capittal"><span aria-hidden="true">CAPI</span><img src="logo-tt.png" class="brand-logo" alt=""><span aria-hidden="true">AL</span></h1>
         <small>PRIVATE FINANCE</small>
       </div>
 
