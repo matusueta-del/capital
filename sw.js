@@ -1,4 +1,4 @@
-const CACHE = 'capital-v32';
+const CACHE = 'capital-v33';
 
 const FILES = [
   './',
@@ -7,8 +7,9 @@ const FILES = [
   './app.js?v=32',
   './daily-refresh.js',
   './auth.js?v=32',
-  './manifest.json?v=31',
+  './manifest.json?v=33',
   './capittal-brote-verde.png',
+  './capittal-hojas-verdes-180.png',
   './logo-tt.png'
 ];
 
