@@ -412,24 +412,25 @@ nav button.active {
   text-align: left;
 }
 
-.capital-brand h1 {
+.capital-brand h1,
+.lock-brand h1 {
   color: #ffffff;
-  font-size: clamp(25px, 8.8vw, 40px);
+  font-size: clamp(25px, 7vw, 34px);
   line-height: 1.15;
-  letter-spacing: .03em;
+  letter-spacing: 5px;
   white-space: nowrap;
 }
 
-.capital-brand small {
-  letter-spacing: 2px;
-  font-size: 9px;
+.capital-brand small,
+.lock-brand small {
+  letter-spacing: 3px;
+  font-size: 10px;
 }
 
 .brand-logo {
   justify-self: end;
   width: clamp(52px, 15vw, 72px);
   height: auto;
-  border-radius: 22%;
   object-fit: contain;
 }
 

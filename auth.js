@@ -121,21 +121,12 @@
     screen.id = 'capital-lock';
 
     screen.innerHTML = `
+      <div class="lock-brand">
+        <h1>Capittal</h1>
+        <small>PRIVATE FINANCE</small>
+      </div>
+      <img class="capital-lock-logo" src="capittal-brote-transparente.png" alt="" width="210" height="210">
       <div class="lock-center">
-        <svg width="82" height="82"
-          viewBox="0 0 100 100"
-          fill="none" stroke="currentColor"
-          stroke-width="4" stroke-linecap="round"
-          stroke-linejoin="round">
-          <path d="M12 32V20Q12 12 20 12H32
-          M68 12H80Q88 12 88 20V32
-          M88 68V80Q88 88 80 88H68
-          M32 88H20Q12 88 12 80V68"/>
-          <path d="M33 33V43M67 33V43
-          M51 36V54Q51 59 45 59
-          M33 68Q50 82 67 68"/>
-        </svg>
-
         <h2>Capittal bloqueado</h2>
         <p>Verificá tu identidad para continuar</p>
 
@@ -151,13 +142,6 @@
       </small>
     `;
 
-    const header = document.querySelector('body > .capital-header')?.cloneNode(true);
-    if (header) {
-      const refresh = header.querySelector('[data-capital-refresh]');
-      refresh.removeAttribute('id');
-      refresh.hidden = false;
-      screen.prepend(header);
-    }
     document.body.appendChild(screen);
 
     document.getElementById('capital-unlock')

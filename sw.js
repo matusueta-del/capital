@@ -1,15 +1,16 @@
-const CACHE = 'capital-v33';
+const CACHE = 'capital-v34';
 
 const FILES = [
   './',
   './index.html',
-  './style.css?v=32',
+  './style.css?v=34',
   './app.js?v=32',
   './daily-refresh.js',
-  './auth.js?v=32',
-  './manifest.json?v=33',
+  './auth.js?v=34',
+  './manifest.json?v=34',
   './capittal-brote-verde.png',
-  './capittal-hojas-verdes-180.png',
+  './capittal-inicio-verde-180.png',
+  './capittal-brote-transparente.png',
   './logo-tt.png'
 ];
 
