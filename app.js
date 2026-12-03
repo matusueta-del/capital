@@ -331,8 +331,7 @@ function render() {
       const d=document.querySelector('#holiday').value;
       if(d)save({...state,holidays:[...new Set([...state.holidays,d])].sort()});
     };
-    document.querySelector('#backup').onclick=()=>
-      download('capital-respaldo.json',JSON.stringify(state),'application/json');
+    document.querySelector('#backup').onclick=exportCapitalBackup;
 
     document.querySelector('#csv').onclick=()=>{
       const keys=['name','number','cuit','bank','start','due','amount','cost','status'];
@@ -639,6 +638,37 @@ async function importExcel(e){
   }
 }
 
+const capitalBackupReminderKey = 'capittal-backup-reminder-day';
+
+function dismissCapitalBackupReminder() {
+  try { localStorage.setItem(capitalBackupReminderKey, today()); } catch {}
+  main.querySelector('#capitalBackupReminder')?.remove();
+}
+
+function exportCapitalBackup() {
+  download(`capittal-respaldo-${today()}.json`, JSON.stringify(state), 'application/json');
+  dismissCapitalBackupReminder();
+}
+
+function renderCapitalBackupReminder() {
+  if (!db || main.querySelector('#capitalBackupReminder') ||
+      (!state.checks.length && !state.movements.length && !state.balance)) return;
+  let last;
+  try { last = localStorage.getItem(capitalBackupReminderKey); } catch {}
+  if (last === today()) return;
+  main.insertAdjacentHTML('afterbegin', `
+    <section id="capitalBackupReminder" aria-label="Recordatorio de respaldo">
+      <strong>Copia de seguridad</strong>
+      <p>Descargá una copia para guardar en iCloud Drive.</p>
+      <div class="row">
+        <button type="button" id="downloadCapitalReminder">Descargar copia</button>
+        <button type="button" id="dismissCapitalReminder">Ahora no</button>
+      </div>
+    </section>`);
+  main.querySelector('#downloadCapitalReminder').onclick = exportCapitalBackup;
+  main.querySelector('#dismissCapitalReminder').onclick = dismissCapitalBackupReminder;
+}
+
 function download(name,body,type){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([body],{type}));
@@ -667,7 +697,10 @@ document.addEventListener('click',e=>{
 });
 
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&db&&tab==='Inicio'&&!saving)render();
+  if (!document.hidden && db && !saving) {
+    if (tab === 'Inicio') render();
+    else renderCapitalBackupReminder();
+  }
 });
 
 if('serviceWorker'in navigator){
@@ -2234,6 +2267,7 @@ render = function() {
   if (tab === 'Reportes') renderReports();
   else renderBeforeReports();
 
+  renderCapitalBackupReminder();
   if (capitalRefresh) capitalRefresh.hidden = false;
   const active = tab === 'Nuevo' ? 'Inicio' : tab;
   nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => `
