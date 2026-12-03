@@ -1448,6 +1448,7 @@ render = function() {
    Reportes financieros mensuales */
 
 let reportMonth = today().slice(0,7);
+let reportDay = today();
 
 const reportMonths = [
   'Enero','Febrero','Marzo',
@@ -1608,6 +1609,42 @@ function renderPortfolioSummary() {
     `;
 }
 
+function dailyOperations(date) {
+  const loaded = new Map();
+  for (const movement of state.movements) {
+    if (movement.type === 'Compra' && movement.date && !loaded.has(movement.ref)) {
+      loaded.set(movement.ref, movement.date);
+    }
+  }
+  return state.checks.filter(check => (loaded.get(check.id) || check.start) === date);
+}
+
+function renderDailyOperations() {
+  const operations = dailyOperations(reportDay);
+  const active = operations.filter(check => check.status !== 'Rechazado');
+  document.querySelector('#reportDailyResults').innerHTML = operations.length ? `
+    <p>${operations.length} ${operations.length === 1 ? 'operación' : 'operaciones'}</p>
+    <div class="row">
+      <div><small>Importe nominal total</small><h3>${money(sum(operations, check => check.amount))}</h3></div>
+      <div><small>Total pagado</small><h3>${money(sum(operations, check => check.cost))}</h3></div>
+      <div><small>Ganancia estimada</small><h3>${money(sum(active, gain))}</h3></div>
+    </div>
+    <small>La ganancia estimada excluye las operaciones rechazadas.</small>
+    ${operations.map(check => `
+      <hr>
+      <h3>${esc(check.name)}</h3>
+      <small>${esc(status(check))}</small>
+      <p>
+        Nominal: ${money(check.amount)}<br>
+        Pagado: ${money(check.cost)}<br>
+        ${check.status === 'Rechazado'
+          ? 'Ganancia: —'
+          : `${check.status === 'Cobrado' ? 'Ganancia realizada' : 'Ganancia estimada'}: ${money(gain(check))}`}
+      </p>
+    `).join('')}
+  ` : '<p>No hay operaciones cargadas en este día.</p>';
+}
+
 function renderReports() {
 
   const r = reportData(reportMonth);
@@ -1646,6 +1683,13 @@ function renderReports() {
   main.innerHTML = `
 
     <h2>Reportes</h2>
+    <section>
+      <h3>Operaciones por día</h3>
+      <label>Fecha de carga
+        <input type="date" id="reportDay" value="${reportDay}">
+      </label>
+      <div id="reportDailyResults" aria-live="polite"></div>
+    </section>
     <div id="reportPortfolio"></div>
 
     <section>
@@ -1850,6 +1894,13 @@ function renderReports() {
   `;
 
   renderPortfolioSummary();
+  renderDailyOperations();
+
+  document.querySelector('#reportDay').onchange = event => {
+    reportDay = event.target.value || today();
+    event.target.value = reportDay;
+    renderDailyOperations();
+  };
 
   document.querySelector('#reportPrev')
     .onclick=()=>{
