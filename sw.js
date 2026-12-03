@@ -1,4 +1,4 @@
-const CACHE = 'capital-v19';
+const CACHE = 'capital-v20';
 
 const FILES = [
   './',

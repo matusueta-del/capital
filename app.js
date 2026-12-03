@@ -7,6 +7,7 @@ let state = {checks: [], balance: 0, imported: false, movements: [], holidays: [
 const money = n => Number(n).toLocaleString('es-AR', {
   style: 'currency', currency: 'ARS'
 });
+const digitsOnly = value => String(value ?? '').replace(/[^0-9]/g, '');
 const round = n => Math.round(n * 100) / 100;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,8 +197,8 @@ function render() {
         <label>Librador / Referencia
           <input name="name" value="${esc(c.name)}" ${tab==='Nuevo'?'required':''}>
         </label>
-        <label>CUIT<input name="cuit" value="${esc(c.cuit)}"></label>
-        <label>Número de cheque<input name="number" value="${esc(c.number)}"></label>
+        <label>CUIT<input name="cuit" type="text" inputmode="numeric" pattern="[0-9]*" value="${digitsOnly(c.cuit)}"></label>
+        <label>Número de cheque<input name="number" type="text" inputmode="numeric" pattern="[0-9]*" value="${digitsOnly(c.number)}"></label>
         <label>Banco<input name="bank" value="${esc(c.bank)}"></label>
         <label>Importe nominal
           <input name="amount" type="text" inputmode="decimal" required value="${c.amount??''}">
@@ -223,6 +224,15 @@ function render() {
 
     const f=document.querySelector('#form');
     f.oninput=event=>{
+      const field = event.target;
+      if (field.name === 'cuit' || field.name === 'number') {
+        const digits = digitsOnly(field.value);
+        if (field.value !== digits) {
+          const caret = digitsOnly(field.value.slice(0, field.selectionStart)).length;
+          field.value = digits;
+          field.setSelectionRange(caret, caret);
+        }
+      }
       if(event.target.name==='fee') f.elements.actual.value='';
       if(event.target.name==='actual') f.elements.fee.value='';
       calculate(f);
@@ -377,6 +387,8 @@ const availableTone = balance => balance < 0 ? 'negative' : 'positive';
 
 function calculate(f){
   const v=Object.fromEntries(new FormData(f));
+  v.cuit = digitsOnly(v.cuit);
+  v.number = digitsOnly(v.number);
   const rateEntered = v.rate.trim() !== '';
   v.amount=readDecimal(v.amount);
   v.rate=readDecimal(v.rate);
