@@ -137,6 +137,7 @@ function render() {
       <section>
         <small>DISPONIBLE PARA PRESTAR</small>
         <h2 class="${availableTone(state.balance)}">${money(state.balance)}</h2>
+        ${loanSummary()}
       </section>
       ${card('Cheques en cartera',p.length)}
     `;
@@ -288,7 +289,17 @@ function render() {
         <div class="row">
           <button id="deposit">+ Aporte</button>
           <button id="withdraw">− Retiro</button>
+          <button id="receiveLoan" type="button">Préstamo recibido</button>
         </div>
+        <form id="receivedLoanForm" hidden>
+          <label>Prestamista o referencia <input name="lender" maxlength="100"></label>
+          <label>Importe <input name="amount" inputmode="decimal" required></label>
+          <label>Vencimiento <input name="due" type="date" min="${today()}" required></label>
+          <p id="receivedLoanError" role="alert"></p>
+          <button type="submit">Registrar préstamo</button>
+          <button type="button" id="cancelReceivedLoan">Cancelar</button>
+        </form>
+        ${loanList()}
         ${state.movements.slice().reverse().slice(0,10).map(m=>
           `<p>${fmt(m.date)} · ${esc(m.type)}<br>${money(m.amount)}</p>`).join('')}
       </section>
@@ -315,6 +326,7 @@ function render() {
     document.querySelector('#excel').onchange=importExcel;
     document.querySelector('#deposit').onclick=()=>movement(1);
     document.querySelector('#withdraw').onclick=()=>movement(-1);
+    bindLoans();
     document.querySelector('#addHoliday').onclick=()=>{
       const d=document.querySelector('#holiday').value;
       if(d)save({...state,holidays:[...new Set([...state.holidays,d])].sort()});
@@ -346,6 +358,9 @@ function validBackup(a){
   return a && Array.isArray(a.checks) &&
     Number.isFinite(a.balance) &&
     Array.isArray(a.movements) &&
+    a.movements.every(entry => entry && (entry.type !== loanReceived ||
+      (typeof entry.ref === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.due) &&
+        Number.isFinite(entry.amount) && entry.amount > 0))) &&
     Array.isArray(a.holidays) &&
     a.checks.every(c=>c && typeof c.id==='string' &&
       typeof c.name==='string' &&
@@ -449,6 +464,83 @@ function movement(sign){
     }]});
 }
 
+const loanReceived = 'Préstamo recibido';
+const loanRepaid = 'Devolución de préstamo';
+
+function outstandingLoans(movements = state.movements) {
+  const repaid = new Set(movements.filter(entry => entry.type === loanRepaid).map(entry => entry.ref));
+  return movements.filter(entry => entry.type === loanReceived && !repaid.has(entry.ref))
+    .sort((a, b) => a.due.localeCompare(b.due));
+}
+
+function loanSummary() {
+  const loans = outstandingLoans();
+  if (!loans.length) return '';
+  const next = loans[0].due;
+  return `<p>Deuda por préstamos: <strong>${money(sum(loans, loan => loan.amount))}</strong><br>
+    ${next < today() ? 'Vencido desde' : 'Próximo vencimiento'}: ${fmt(next)}</p>`;
+}
+
+function loanList() {
+  const loans = outstandingLoans();
+  if (!loans.length) return '';
+  return `<hr><h3>Préstamos por devolver</h3>${loanSummary()}${loans.map(loan => `
+    <div class="loan-due">
+      <p><strong>${esc(loan.lender || 'Préstamo recibido')}</strong> · ${money(loan.amount)}<br>
+        ${loan.due < today() ? 'Vencido desde' : 'Vence el'} ${fmt(loan.due)}</p>
+      <button type="button" data-repay-loan="${esc(loan.ref)}">Marcar devuelto</button>
+    </div>`).join('')}`;
+}
+
+function balanceWithLoan(data, entry) {
+  return {
+    ...data,
+    balance: round(data.balance + entry.amount),
+    movements: [...data.movements, entry]
+  };
+}
+
+function bindLoans() {
+  const form = document.querySelector('#receivedLoanForm');
+  const error = document.querySelector('#receivedLoanError');
+  document.querySelector('#receiveLoan').onclick = () => {
+    form.hidden = false;
+    form.elements.lender.focus();
+  };
+  document.querySelector('#cancelReceivedLoan').onclick = () => {
+    form.reset();
+    error.textContent = '';
+    form.hidden = true;
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (saving) return;
+    const date = today();
+    const values = new FormData(form);
+    const amount = round(readDecimal(values.get('amount')));
+    const due = values.get('due');
+    if (!Number.isFinite(amount) || amount <= 0 || !form.elements.due.validity.valid || due < date) {
+      error.textContent = 'Ingresá un importe válido y un vencimiento de hoy en adelante.';
+      return;
+    }
+    await save(balanceWithLoan(state, {
+      type: loanReceived, ref: crypto.randomUUID(), date, due, amount,
+      lender: values.get('lender').trim()
+    }));
+  };
+  main.querySelectorAll('[data-repay-loan]').forEach(button => {
+    button.onclick = async () => {
+      if (saving) return;
+      const loan = outstandingLoans().find(item => item.ref === button.dataset.repayLoan);
+      if (!loan) return;
+      if (!confirm(`¿Registrar la devolución de ${money(loan.amount)}? Se descontará del disponible.`)) return;
+      await save(balanceWithLoan(state, {
+        type: loanRepaid, ref: loan.ref, date: today(), amount: -loan.amount
+      }));
+    };
+  });
+}
+
 function excelDate(v){
   if(v instanceof Date && Number.isFinite(+v)){
     return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
@@ -515,6 +607,8 @@ async function importExcel(e){
         Nuevas: ${fresh.length}<br>
         Duplicadas: ${imported.length-fresh.length}</p>
         <p>Saldo del Excel: ${money(balance)}</p>
+        ${initial && outstandingLoans().length
+          ? '<p>Los préstamos ya registrados se sumarán al saldo del Excel.</p>' : ''}
         <p>Capital pendiente: ${money(sum(p,c=>c.cost))}</p>
         <p>${initial?'Se importará el saldo inicial de E2.':
           'El saldo actual no será reemplazado automáticamente.'}</p>
@@ -532,7 +626,7 @@ async function importExcel(e){
       const ok=await save({
         ...state,
         checks:[...state.checks,...fresh],
-        balance:round(balance),
+        balance:round(balance + sum(outstandingLoans(), loan => loan.amount)),
         imported:true,
         movements:[...state.movements,{
           date:today(),type:'Saldo inicial Excel',amount:round(balance)
@@ -1602,19 +1696,21 @@ function renderPortfolioSummary() {
   const invested = sum(p,c=>c.cost);
   const risk = sum(rejected,c=>c.cost);
   const nominal = sum(p,c=>c.amount);
+  const loanDebt = sum(outstandingLoans(), loan => loan.amount);
 
   document.querySelector('#reportPortfolio').innerHTML = `
       <h3>Resumen de cartera</h3>
       <section>
         <small>CAPITAL TOTAL ACTUAL</small>
-        <h2 class="gold">${money(state.balance+invested+risk)}</h2>
+        <h2 class="gold">${money(state.balance+invested+risk-loanDebt)}</h2>
       </section>
       <div class="grid">
         ${card('Capital invertido',money(invested))}
         ${card('Pendiente de cobro',money(nominal))}
         ${card('Ganancia pendiente',money(sum(p,gain)))}
         ${card('Ganancia histórica',money(sum(paid,gain)))}
-        ${card('Capital proyectado',money(state.balance+nominal+risk))}
+        ${card('Capital proyectado',money(state.balance+nominal+risk-loanDebt))}
+        ${loanDebt ? card('Deuda por préstamos',money(loanDebt)) : ''}
         ${card('Capital en riesgo',money(risk))}
         ${card('Cobrados',paid.length)}
       </div>
@@ -2127,7 +2223,7 @@ capitalRefresh?.addEventListener('click', () => {
 window.startDailyRefresh({
   key: 'capittal-last-refresh-day',
   canReload: () => Boolean(db && !saving && !capitalRefresh?.hidden &&
-    !document.querySelector('dialog[open], [aria-busy=true]') &&
+    !document.querySelector('dialog[open], [aria-busy=true], #receivedLoanForm:not([hidden])') &&
     !['Nuevo', 'Simular'].includes(tab)),
   reload: refreshCapital
 });
