@@ -984,8 +984,7 @@ render = function() {
                     Depositado
                    </button>`:''}
 
-              ${c.status==='Rechazado' ||
-                (pending(c)&&c.depositDate)
+              ${pending(c) || c.status==='Rechazado'
                 ? `<button data-collect="${esc(c.id)}">
                     Cobrado
                    </button>`:''}
