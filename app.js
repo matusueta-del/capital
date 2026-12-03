@@ -2001,9 +2001,8 @@ const capitalNavIcons = {
 };
 const capitalRefresh = document.getElementById('refreshCapital');
 
-capitalRefresh?.addEventListener('click', async () => {
-  if (saving || !window.confirm('¿Querés recargar Capittal? Los datos guardados se conservan.')) return;
-  capitalRefresh.disabled = true;
+async function refreshCapital() {
+  if (capitalRefresh) capitalRefresh.disabled = true;
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
     await registration?.update();
@@ -2011,6 +2010,18 @@ capitalRefresh?.addEventListener('click', async () => {
     // The installed version remains available if the network is offline.
   }
   window.location.reload();
+}
+
+capitalRefresh?.addEventListener('click', () => {
+  if (!saving && window.confirm('¿Querés recargar Capittal? Los datos guardados se conservan.')) void refreshCapital();
+});
+
+window.startDailyRefresh({
+  key: 'capittal-last-refresh-day',
+  canReload: () => Boolean(db && !saving && !capitalRefresh?.hidden &&
+    !document.querySelector('dialog[open], [aria-busy=true]') &&
+    !['Nuevo', 'Simular'].includes(tab)),
+  reload: refreshCapital
 });
 
 const renderBeforeReports = render;
