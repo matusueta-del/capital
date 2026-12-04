@@ -122,12 +122,11 @@
 
     screen.innerHTML = `
       <div class="lock-brand">
-        <h1>Capittal</h1>
         <small>PRIVATE FINANCE</small>
       </div>
       <img class="capital-lock-logo" src="capittal-brote-transparente.png" alt="" width="210" height="210">
       <div class="lock-center">
-        <h2>Capittal bloqueado</h2>
+        <h2>Bloqueado</h2>
         <p>Verificá tu identidad para continuar</p>
 
         <button id="capital-unlock">

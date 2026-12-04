@@ -1,12 +1,12 @@
-const CACHE = 'capital-v35';
+const CACHE = 'capital-v36';
 
 const FILES = [
   './',
   './index.html',
-  './style.css?v=34',
+  './style.css?v=35',
   './app.js?v=32',
   './daily-refresh.js',
-  './auth.js?v=34',
+  './auth.js?v=35',
   './manifest.json?v=35',
   './capittal-brote-verde.png',
   './apple-touch-icon.png?v=35',

@@ -381,7 +381,6 @@ nav button.active {
   background: #09090b !important;
 }
 
-.lock-brand h1,
 .lock-center svg {
   color: #ffffff !important;
 }
@@ -412,8 +411,7 @@ nav button.active {
   text-align: left;
 }
 
-.capital-brand h1,
-.lock-brand h1 {
+.capital-brand h1 {
   color: #ffffff;
   font-size: clamp(25px, 7vw, 34px);
   line-height: 1.15;
