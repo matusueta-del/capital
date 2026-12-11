@@ -869,7 +869,7 @@ function actionPanel(list, type) {
                 ? ' · ATRASADO':''}
             </small>
           </span>
-          <strong>${money(c.amount)}</strong>
+          <span class="movement-amount"><strong>${money(c.amount)}</strong>${tab === 'Agenda' ? bankLogo(c.bank) : ''}</span>
         </label>
       `).join('')}
 
@@ -950,6 +950,39 @@ collect = async function(ids) {
   await originalCollect(ids);
 };
 
+const banksWithLogos = [
+  ['007', 'galicia', 'Banco Galicia', /^galicia(?: y (?:buenos aires|bs as))?$/],
+  ['011', 'nacion', 'Banco Nación', /^(?:la )?nacion(?: argentina)?$/],
+  ['014', 'provincia', 'Banco Provincia', /^provincia(?: de buenos aires)?$/],
+  ['017', 'bbva', 'BBVA', /^(?:bbva(?: frances| argentina)?|frances)$/],
+  ['027', 'supervielle', 'Banco Supervielle', /^supervielle$/],
+  ['029', 'ciudad', 'Banco Ciudad', /^ciudad(?: de buenos aires)?$/],
+  ['034', 'patagonia', 'Banco Patagonia', /^patagonia$/],
+  [null, 'bapro-pampa', 'Banco de La Pampa', /^la pampa$/],
+  ['072', 'santander', 'Santander', /^santander(?: rio| argentina)?$/],
+  ['285', 'macro', 'Banco Macro', /^macro$/],
+  ['299', 'comafi', 'Banco Comafi', /^comafi$/]
+];
+
+function bankLogo(bank) {
+  const name = String(bank ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    .replace(/^banco (?:de )?/, '')
+    .replace(/ (?:s a( u)?|sau?)$/, '').trim();
+  const code = /^\d{1,5}$/.test(name) ? String(Number(name)).padStart(3, '0') : '';
+  const match = banksWithLogos.find(([number, , , alias]) =>
+    number === code || alias.test(name));
+  if (!match) return '';
+  const [, file, label] = match;
+  return `<img class="bank-logo" src="./bank-${file}.png" alt="${label}" width="24" height="24">`;
+}
+
+main.addEventListener('error', event => {
+  if (event.target instanceof HTMLImageElement && event.target.classList.contains('bank-logo')) {
+    event.target.remove();
+  }
+}, true);
+
 const originalRender = render;
 
 render = function() {
@@ -1008,7 +1041,7 @@ render = function() {
               · ${fmt(nextAction(c))}
             </small>
             <h3>${esc(c.name)}</h3>
-            <strong>${money(c.amount)}</strong>
+            <div class="movement-amount"><strong>${money(c.amount)}</strong>${bankLogo(c.bank)}</div>
           </section>
         `).join('') ||
         '<p>Sin operaciones pendientes.</p>'
@@ -1032,7 +1065,7 @@ render = function() {
 
       ${list.map(c=>`
         <section>
-          <small>${esc(status(c))}</small>
+          <div class="check-card-top"><small>${esc(status(c))}</small>${bankLogo(c.bank)}</div>
           <h3>${fmt(nextAction(c))}</h3>
           <p>${esc(c.name)}</p>
 
@@ -1079,7 +1112,7 @@ render = function() {
           .join(' ').toLowerCase().includes(q)
         ).map(c=>`
           <section>
-            <small>${esc(status(c))}</small>
+            <div class="check-card-top"><small>${esc(status(c))}</small>${bankLogo(c.bank)}</div>
             <h3>${esc(c.name)}</h3>
 
             <h2 class="gold">
