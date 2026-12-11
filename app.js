@@ -278,12 +278,6 @@ function render() {
     main.innerHTML=`
       <div class="capital-settings-heading"><h2>Ajustes</h2></div>
       <section>
-        <h3>Importar Excel</h3>
-        <p>Seleccioná tu archivo XLSM. Se leerá únicamente Hoja2.</p>
-        <input id="excel" type="file" accept=".xlsx,.xlsm,.xls">
-        <div id="preview"></div>
-      </section>
-      <section>
         <h3>Movimientos de capital</h3>
         <h2 class="gold">${money(state.balance)}</h2>
         <div class="row">
@@ -323,7 +317,6 @@ function render() {
       </section>
       <small>CAPITAL 2.0 · PRIVATE FINANCE</small>`;
 
-    document.querySelector('#excel').onchange=importExcel;
     document.querySelector('#deposit').onclick=()=>movement(1);
     document.querySelector('#withdraw').onclick=()=>movement(-1);
     bindLoans();
@@ -538,104 +531,6 @@ function bindLoans() {
       }));
     };
   });
-}
-
-function excelDate(v){
-  if(v instanceof Date && Number.isFinite(+v)){
-    return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
-  }
-  if(typeof v==='number'){
-    const d=XLSX.SSF.parse_date_code(v);
-    if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
-  }
-  if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
-  return '';
-}
-
-async function importExcel(e){
-  const file=e.target.files[0];
-  if(!file)return;
-  const preview=document.querySelector('#preview');
-  try{
-    if(typeof XLSX==='undefined')throw Error('Conectate a internet para cargar el lector Excel.');
-
-    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-    const ws=wb.Sheets['Hoja2'];
-    if(!ws)throw Error('No se encontró Hoja2.');
-
-    const rows=XLSX.utils.sheet_to_json(ws,{header:1,range:"A1:I1000",defval:null,blankrows:true});
-    const balance=Number(ws.E2?.v);
-    if(!Number.isFinite(balance))throw Error('Saldo E2 inválido.');
-
-    const imported=[];
-    const seen=new Set();
-    for(const r of rows.slice(4)){
-      if(typeof r[3]!=='number'||r[3]<=0)continue;
-      const number=String(r[1]??'');
-      const amount=round(r[3]);
-      const cost=round(Math.abs(Number(r[4])));
-      const due=excelDate(r[7]);
-      const start=excelDate(r[2]);
-      const recovery=Number(r[5]||0);
-      if(!number||!due||!Number.isFinite(cost)||cost<=0)
-        throw Error('Revisá la operación '+number);
-      if(recovery!==0&&Math.abs(recovery-amount)>0.01)
-        throw Error('Recupero parcial o diferente en operación '+number);
-      const id='excel-'+number;
-      if(seen.has(id))throw Error('Número repetido: '+number);
-      seen.add(id);
-      imported.push({
-        id,name:'Operación N° '+number,number,
-        cuit:'',bank:'',amount,cost,start,due,
-        rate:null,status:recovery>0?'Cobrado':'En cartera'
-      });
-    }
-
-    if(!imported.length)throw Error('No se encontraron operaciones.');
-
-    const fresh=imported.filter(c=>!state.checks.some(x=>x.id===c.id));
-    const p=imported.filter(pending);
-    const initial=!state.imported&&state.checks.length===0;
-
-    preview.innerHTML=`
-      <section>
-        <h3>Vista previa</h3>
-        <p>Operaciones: ${imported.length}<br>
-        Cobradas: ${imported.length-p.length}<br>
-        Pendientes: ${p.length}<br>
-        Nuevas: ${fresh.length}<br>
-        Duplicadas: ${imported.length-fresh.length}</p>
-        <p>Saldo del Excel: ${money(balance)}</p>
-        ${initial && outstandingLoans().length
-          ? '<p>Los préstamos ya registrados se sumarán al saldo del Excel.</p>' : ''}
-        <p>Capital pendiente: ${money(sum(p,c=>c.cost))}</p>
-        <p>${initial?'Se importará el saldo inicial de E2.':
-          'El saldo actual no será reemplazado automáticamente.'}</p>
-        <button id="doImport">Confirmar importación</button>
-      </section>`;
-
-    document.querySelector('#doImport').onclick=async()=>{
-      if(saving)return;
-      if(!initial&&fresh.length){
-        alert('Para evitar inconsistencias de saldo, esta versión solo admite la importación histórica inicial. Los nuevos cheques se cargan desde Nuevo.');
-        return;
-      }
-      if(!fresh.length){alert('No hay operaciones nuevas.');return;}
-      if(!confirm('¿Importar historial y saldo inicial?'))return;
-      const ok=await save({
-        ...state,
-        checks:[...state.checks,...fresh],
-        balance:round(balance + sum(outstandingLoans(), loan => loan.amount)),
-        imported:true,
-        movements:[...state.movements,{
-          date:today(),type:'Saldo inicial Excel',amount:round(balance)
-        }]
-      });
-      if(ok)go('Inicio');
-    };
-  }catch(err){
-    preview.textContent='Error: '+err.message;
-  }
 }
 
 const capitalBackupReminderKey = 'capittal-backup-reminder-day';

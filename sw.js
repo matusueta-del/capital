@@ -1,10 +1,10 @@
-const CACHE = 'capital-v43';
+const CACHE = 'capital-v44';
 
 const FILES = [
   './',
   './index.html',
   './style.css?v=43',
-  './app.js?v=43',
+  './app.js?v=44',
   './daily-refresh.js',
   './auth.js?v=43',
   './manifest.json?v=43',
@@ -28,9 +28,6 @@ const FILES = [
   './logo-tt.png'
 ];
 
-const EXCEL =
-  'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -40,12 +37,6 @@ self.addEventListener('install', event => {
         cache: 'reload'
       }))
     );
-
-    try {
-      await cache.add(EXCEL);
-    } catch (error) {
-      console.warn('Lector Excel no disponible offline');
-    }
 
     await self.skipWaiting();
   })());
@@ -75,10 +66,7 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
-  if (
-    url.origin !== self.location.origin &&
-    url.href !== EXCEL
-  ) return;
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
