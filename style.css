@@ -622,3 +622,15 @@ nav button.active { color: var(--blue); --nav-icon-bg: #252527; }
   object-fit: contain;
   border-radius: 4px;
 }
+
+section:has(> .movement-amount .bank-logo) {
+  position: relative;
+  padding-inline-end: 56px;
+}
+
+section > .movement-amount .bank-logo {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
