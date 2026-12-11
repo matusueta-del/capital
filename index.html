@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.json?v=35">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=35">
   <link rel="icon" type="image/png" href="apple-touch-icon.png?v=35">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=42">
   <title>Capittal</title>
   <meta name="apple-mobile-web-app-title" content="Capittal">
 
@@ -88,13 +88,19 @@
     <h1>Capittal</h1>
     <small>PRIVATE FINANCE</small>
   </div>
-  <button id="refreshCapital" class="capital-refresh" data-capital-refresh type="button"
-          aria-label="Recargar Capittal" title="Recargar Capittal" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M20 5v5h-5"/><path d="M20 10a8 8 0 1 0 0 4"/>
-    </svg>
-  </button>
+  <div class="capital-header-actions">
+    <button id="refreshCapital" class="capital-refresh" data-capital-refresh type="button"
+            aria-label="Recargar Capittal" title="Recargar Capittal" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 11a9 9 0 0 1 15.4-6.4L21 7M21 3v4h-4M21 13a9 9 0 0 1-15.4 6.4L3 17m0 4v-4h4"/>
+      </svg>
+    </button>
+    <button id="capitalTheme" class="capital-theme-toggle" type="button" aria-label="Modo claro" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+    </button>
+  </div>
   <img class="brand-logo" src="capittal-brote-transparente.png" alt="" width="64" height="64">
 </header>
 
@@ -104,6 +110,6 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="auth.js?v=35"></script>
   <script src="daily-refresh.js"></script>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>

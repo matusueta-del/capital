@@ -405,7 +405,7 @@ nav button.active {
 
 .capital-header {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) 44px minmax(52px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
   align-items: center;
   gap: 8px;
   text-align: left;
@@ -524,20 +524,28 @@ nav button svg {
 
 .negative { color: #ff6961; }
 
-.capital-refresh {
+.capital-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.capital-header-actions button {
   display: grid;
   place-items: center;
   width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #a5a8ae;
+  border: 1px solid #3a3d44;
+  border-radius: 13px;
+  background: #1b1e24;
+  color: #e1e7ec;
 }
-.capital-refresh[hidden] { display: none; }
-.capital-refresh svg { width: 20px; height: 20px; }
-.capital-refresh:focus-visible { outline: 2px solid var(--blue); }
+.capital-header-actions button[hidden] { display: none; }
+.capital-header-actions button svg { width: 20px; height: 20px; }
+.capital-header-actions button:focus-visible { outline: 2px solid var(--blue); }
+.capital-header-actions button:disabled { opacity: .5; }
+
 @media (max-width: 380px) {
   .capital-header { gap: 6px; }
   nav { gap: 3px; padding-inline: 5px; }
@@ -638,24 +646,6 @@ section > .movement-amount .bank-logo {
   transform: translateY(-50%);
 }
 
-.capital-nav-settings {
-  display: flex;
-  min-width: 0;
-  flex: 1.55;
-  align-items: center;
-  gap: 2px;
-}
-
-nav .capital-theme-toggle {
-  flex: 0 0 37px;
-  min-height: 44px;
-  padding: 4px;
-  color: #a5a8ae;
-}
-
-nav .capital-theme-toggle svg { width: 19px; height: 19px; }
-nav .capital-theme-toggle:focus-visible { outline: 2px solid var(--blue); }
-
 :root[data-capital-theme="light"] {
   --bg: #f2f5f7;
   --panel: #fff;
@@ -700,7 +690,7 @@ nav .capital-theme-toggle:focus-visible { outline: 2px solid var(--blue); }
   border-color: var(--border);
 }
 
-:root[data-capital-theme="light"] :is(nav button, .capital-refresh) {
+:root[data-capital-theme="light"] nav button {
   background: transparent;
   color: var(--muted);
 }
@@ -711,7 +701,11 @@ nav .capital-theme-toggle:focus-visible { outline: 2px solid var(--blue); }
   --nav-icon-bg: #e0edf3;
 }
 
-:root[data-capital-theme="light"] nav .capital-theme-toggle[aria-pressed="true"] { color: var(--blue); }
+:root[data-capital-theme="light"] .capital-header-actions button {
+  background: #fff;
+  border-color: var(--border);
+  color: var(--blue);
+}
 :root[data-capital-theme="light"] .positive,
 :root[data-capital-theme="light"] #collectTotal { color: var(--green); }
 :root[data-capital-theme="light"] .negative { color: #aa3034; }
@@ -728,3 +722,9 @@ nav .capital-theme-toggle:focus-visible { outline: 2px solid var(--blue); }
 :root[data-capital-theme="light"] .lock-center p { color: var(--muted); }
 :root[data-capital-theme="light"] #capital-auth-message { color: #aa3034; }
 :root[data-capital-theme="light"] ::selection { background: #dceaf0; color: #192c3a; }
+
+@media (max-width: 360px) {
+  .capital-header-actions { gap: 3px; }
+  .capital-brand h1 { letter-spacing: 3px; }
+  .brand-logo { width: 44px; }
+}
