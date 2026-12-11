@@ -637,3 +637,94 @@ section > .movement-amount .bank-logo {
   top: 50%;
   transform: translateY(-50%);
 }
+
+.capital-nav-settings {
+  display: flex;
+  min-width: 0;
+  flex: 1.55;
+  align-items: center;
+  gap: 2px;
+}
+
+nav .capital-theme-toggle {
+  flex: 0 0 37px;
+  min-height: 44px;
+  padding: 4px;
+  color: #a5a8ae;
+}
+
+nav .capital-theme-toggle svg { width: 19px; height: 19px; }
+nav .capital-theme-toggle:focus-visible { outline: 2px solid var(--blue); }
+
+:root[data-capital-theme="light"] {
+  --bg: #f2f5f7;
+  --panel: #fff;
+  --gold: #192c3a;
+  --green: #176747;
+  --blue: #17627e;
+  --muted: #566673;
+  --border: #cad5dc;
+  --input-bg: #f7fafb;
+  --primary-bg: #dceaf0;
+}
+
+:root[data-capital-theme="light"] body {
+  color: #192c3a;
+  color-scheme: light;
+}
+
+:root[data-capital-theme="light"] :is(header h1, .gold, .checkrow, .checkrow strong, .attention > small) {
+  color: var(--gold);
+}
+
+:root[data-capital-theme="light"] :is(section, #calc, #preview section, .attention) {
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+:root[data-capital-theme="light"] :is(input, select, .report-date-control) {
+  background-color: var(--input-bg);
+  color: var(--gold);
+  border-color: var(--border);
+}
+
+:root[data-capital-theme="light"] button,
+:root[data-capital-theme="light"] #confirmCollect,
+:root[data-capital-theme="light"] input[type="file"]::file-selector-button {
+  background: var(--primary-bg);
+  color: var(--gold);
+}
+
+:root[data-capital-theme="light"] nav {
+  background: #fffffff4;
+  border-color: var(--border);
+}
+
+:root[data-capital-theme="light"] :is(nav button, .capital-refresh) {
+  background: transparent;
+  color: var(--muted);
+}
+
+:root[data-capital-theme="light"] nav button.active {
+  background: #e0edf3;
+  color: var(--blue);
+  --nav-icon-bg: #e0edf3;
+}
+
+:root[data-capital-theme="light"] nav .capital-theme-toggle[aria-pressed="true"] { color: var(--blue); }
+:root[data-capital-theme="light"] .positive,
+:root[data-capital-theme="light"] #collectTotal { color: var(--green); }
+:root[data-capital-theme="light"] .negative { color: #aa3034; }
+:root[data-capital-theme="light"] .danger { background: #f8e7e7; color: #922c30; }
+:root[data-capital-theme="light"] .bank-logo { box-shadow: 0 0 0 1px #d0dbe1; }
+:root[data-capital-theme="light"] input[type="checkbox"]:checked {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+:root[data-capital-theme="light"] #capital-lock {
+  background: var(--bg) !important;
+  color: var(--gold);
+}
+:root[data-capital-theme="light"] .lock-center p { color: var(--muted); }
+:root[data-capital-theme="light"] #capital-auth-message { color: #aa3034; }
+:root[data-capital-theme="light"] ::selection { background: #dceaf0; color: #192c3a; }

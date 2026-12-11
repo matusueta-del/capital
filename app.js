@@ -127,7 +127,7 @@ function renderPendingCollections(checks) {
 }
 
 function render() {
-  nav.innerHTML = ['Inicio','Cartera','Nuevo','Simular','Agenda','Ajustes']
+  nav.innerHTML = ['Inicio','Cartera','Nuevo','Simular','Ajustes']
     .map(t => `<button data-tab="${t}" class="${tab===t?'active':''}">${t}</button>`).join('');
 
   const p = state.checks.filter(pending);
@@ -1690,7 +1690,7 @@ render = function() {
 
     nav.innerHTML = [
       'Inicio','Cartera','Nuevo',
-      'Simular','Agenda','Ajustes'
+      'Simular','Ajustes'
     ].map(t=>`
       <button data-tab="${t}"
         class="${tab===t?'active':''}">
@@ -2116,9 +2116,7 @@ function renderReports() {
         COMPARACIÓN CON EL MES ANTERIOR
       </small>
 
-      <h3 style="color:${
-        difference>=0?'#58b9dc':'#ef7777'
-      }">
+      <h3 class="${difference>=0?'positive':'negative'}">
         ${difference>=0?'+':''}
         ${money(difference)}
       </h3>
@@ -2344,7 +2342,6 @@ const capitalNavIcons = {
   Cartera: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M16 12h5"/>',
   Reportes: '<path d="M3 20h18M5 16l5-6 4 3 6-9"/>',
   Simular: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h1m3 0h1m3 0h.01M8 15h1m3 0h1m3 0h.01M8 18h1m3 0h1m3 0h.01"/>',
-  Agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   Ajustes: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--nav-icon-bg,#141416)"/><circle cx="15" cy="17" r="2" fill="var(--nav-icon-bg,#141416)"/>'
 };
 const capitalRefresh = document.getElementById('refreshCapital');
@@ -2385,6 +2382,32 @@ window.startDailyRefresh({
   reload: refreshCapital
 });
 
+const capitalThemeKey = 'capittal-theme';
+const themeSun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>';
+const themeMoon = '<path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/>';
+let lightTheme = false;
+try { lightTheme = localStorage.getItem(capitalThemeKey) === 'light'; } catch {}
+
+function applyCapitalTheme(){
+  document.documentElement.dataset.capitalTheme = lightTheme ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',lightTheme?'#f2f5f7':'#111111');
+  const button=nav.querySelector('[data-capital-theme]');
+  if(!button) return;
+  const action=lightTheme?'Modo oscuro':'Modo claro';
+  button.setAttribute('aria-label',action);
+  button.setAttribute('aria-pressed',String(lightTheme));
+  button.title=action;
+  button.querySelector('svg').innerHTML=lightTheme?themeMoon:themeSun;
+}
+
+nav.addEventListener('click',event=>{
+  if(!event.target.closest('[data-capital-theme]')) return;
+  lightTheme=!lightTheme;
+  try { localStorage.setItem(capitalThemeKey,lightTheme?'light':'dark'); } catch {}
+  applyCapitalTheme();
+});
+applyCapitalTheme();
+
 const renderBeforeReports = render;
 
 render = function() {
@@ -2394,12 +2417,20 @@ render = function() {
   renderCapitalBackupReminder();
   if (capitalRefresh) capitalRefresh.hidden = false;
   const active = tab === 'Nuevo' ? 'Inicio' : tab;
-  nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => `
-    <button type="button" data-tab="${name}" class="${active === name ? 'active' : ''}"
+  nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => {
+    const button = `<button type="button" data-tab="${name}" class="${active === name ? 'active' : ''}"
       ${active === name ? 'aria-current="page"' : ''}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
       <span>${name}</span>
-    </button>
-  `).join('');
+    </button>`;
+    if(name!=='Ajustes') return button;
+    return `<div class="capital-nav-settings">${button}
+      <button class="capital-theme-toggle" type="button" data-capital-theme>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+      </button>
+    </div>`;
+  }).join('');
+  applyCapitalTheme();
 };
