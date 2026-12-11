@@ -617,10 +617,13 @@ nav button.active { color: var(--blue); --nav-icon-bg: #252527; }
 
 .bank-logo {
   flex: none;
-  width: 24px;
-  height: 24px;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 3px;
   object-fit: contain;
-  border-radius: 4px;
+  background-color: #fff;
+  border-radius: 7px;
 }
 
 section:has(> .movement-amount .bank-logo) {

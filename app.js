@@ -1012,7 +1012,7 @@ const banks = [
   ["432", "Banco de Comercio"],
   ["435", "Banco Sucrédito Regional"],
   ["448", "Banco Dino"],
-].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+].sort(([codeA], [codeB]) => Number(codeA) - Number(codeB));
 
 const banksWithLogos = [
   ['015', 'icbc', 'ICBC', /^icbc argentina$/],
@@ -1055,7 +1055,7 @@ function bankOptions(savedBank) {
     : '';
   return '<option value="">Seleccionar banco</option>' + legacy +
     banks.map(([number, label]) =>
-      `<option value="${esc(label)}"${number === code ? ' selected' : ''}>${esc(label)} · ${number}</option>`
+      `<option value="${esc(label)}"${number === code ? ' selected' : ''}>${number} ${esc(label)}</option>`
     ).join('');
 }
 
