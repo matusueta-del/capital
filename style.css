@@ -405,7 +405,7 @@ nav button.active {
 
 .capital-header {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto;
   align-items: center;
   gap: 8px;
   text-align: left;
@@ -524,13 +524,22 @@ nav button svg {
 
 .negative { color: #ff6961; }
 
-.capital-header-actions {
+.capital-settings-heading {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 20px;
+  margin-block: 4px 14px;
 }
 
-.capital-header-actions button {
+.capital-settings-heading h2 { margin: 0; }
+
+.capital-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.capital-settings-actions button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -541,10 +550,9 @@ nav button svg {
   background: #1b1e24;
   color: #e1e7ec;
 }
-.capital-header-actions button[hidden] { display: none; }
-.capital-header-actions button svg { width: 20px; height: 20px; }
-.capital-header-actions button:focus-visible { outline: 2px solid var(--blue); }
-.capital-header-actions button:disabled { opacity: .5; }
+.capital-settings-actions button svg { width: 20px; height: 20px; }
+.capital-settings-actions button:focus-visible { outline: 2px solid var(--blue); }
+.capital-settings-actions button:disabled { opacity: .5; }
 
 @media (max-width: 380px) {
   .capital-header { gap: 6px; }
@@ -701,7 +709,7 @@ section > .movement-amount .bank-logo {
   --nav-icon-bg: #e0edf3;
 }
 
-:root[data-capital-theme="light"] .capital-header-actions button {
+:root[data-capital-theme="light"] .capital-settings-actions button {
   background: #fff;
   border-color: var(--border);
   color: var(--blue);
@@ -722,9 +730,3 @@ section > .movement-amount .bank-logo {
 :root[data-capital-theme="light"] .lock-center p { color: var(--muted); }
 :root[data-capital-theme="light"] #capital-auth-message { color: #aa3034; }
 :root[data-capital-theme="light"] ::selection { background: #dceaf0; color: #192c3a; }
-
-@media (max-width: 360px) {
-  .capital-header-actions { gap: 3px; }
-  .capital-brand h1 { letter-spacing: 3px; }
-  .brand-logo { width: 44px; }
-}

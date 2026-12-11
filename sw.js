@@ -1,16 +1,16 @@
-const CACHE = 'capital-v42';
+const CACHE = 'capital-v43';
 
 const FILES = [
   './',
   './index.html',
-  './style.css?v=42',
-  './app.js?v=42',
+  './style.css?v=43',
+  './app.js?v=43',
   './daily-refresh.js',
-  './auth.js?v=35',
-  './manifest.json?v=35',
+  './auth.js?v=43',
+  './manifest.json?v=43',
   './capittal-brote-verde.png',
-  './apple-touch-icon.png?v=35',
-  './capittal-icono-negro-512.png',
+  './capittal-inicio-blanco-180.png?v=43',
+  './capittal-icono-blanco-512.png',
   './capittal-brote-transparente.png',
   './bank-bapro-pampa.png',
   './bank-bbva.png',

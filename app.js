@@ -276,7 +276,7 @@ function render() {
 
   else {
     main.innerHTML=`
-      <h2>Ajustes</h2>
+      <div class="capital-settings-heading"><h2>Ajustes</h2></div>
       <section>
         <h3>Importar Excel</h3>
         <p>Seleccioná tu archivo XLSM. Se leerá únicamente Hoja2.</p>
@@ -2344,7 +2344,8 @@ const capitalNavIcons = {
   Simular: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h1m3 0h1m3 0h.01M8 15h1m3 0h1m3 0h.01M8 18h1m3 0h1m3 0h.01"/>',
   Ajustes: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--nav-icon-bg,#141416)"/><circle cx="15" cy="17" r="2" fill="var(--nav-icon-bg,#141416)"/>'
 };
-const capitalRefresh = document.getElementById('refreshCapital');
+const settingsActions = document.getElementById('capital-settings-actions')?.content.firstElementChild;
+const capitalRefresh = settingsActions?.querySelector('#refreshCapital');
 const capitalRefreshTabKey = 'capittal-refresh-tab';
 try {
   const previousTab = sessionStorage.getItem(capitalRefreshTabKey);
@@ -2376,13 +2377,13 @@ document.addEventListener('click', event => {
 
 window.startDailyRefresh({
   key: 'capittal-last-refresh-day',
-  canReload: () => Boolean(db && !saving && !capitalRefresh?.hidden && !document.body.classList.contains('capital-locked') &&
+  canReload: () => Boolean(db && !saving && !document.body.classList.contains('capital-locked') &&
     !document.querySelector('dialog[open], [aria-busy=true], #receivedLoanForm:not([hidden])') &&
     !['Nuevo', 'Simular'].includes(tab)),
   reload: refreshCapital
 });
 
-const capitalTheme = document.getElementById('capitalTheme');
+const capitalTheme = settingsActions?.querySelector('#capitalTheme');
 const capitalThemeKey = 'capittal-theme';
 const themeSun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>';
 const themeMoon = '<path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/>';
@@ -2414,9 +2415,10 @@ render = function() {
   else renderBeforeReports();
 
   renderCapitalBackupReminder();
-  if (capitalRefresh) capitalRefresh.hidden = false;
+  if (settingsActions && tab === 'Ajustes') {
+    main.querySelector('.capital-settings-heading')?.append(settingsActions);
+  }
   const active = tab === 'Nuevo' ? 'Inicio' : tab;
-  if (capitalTheme) capitalTheme.hidden = false;
   nav.innerHTML = Object.entries(capitalNavIcons).map(([name, icon]) => `
     <button type="button" data-tab="${name}" class="${active === name ? 'active' : ''}"
       ${active === name ? 'aria-current="page"' : ''}>

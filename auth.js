@@ -198,7 +198,8 @@
     if (!panel) {
       panel = document.createElement('section');
       panel.id = 'capital-security';
-      heading.after(panel);
+      const settingsHeading = heading.closest('.capital-settings-heading') || heading;
+      settingsHeading.after(panel);
     }
 
     panel.innerHTML = `
