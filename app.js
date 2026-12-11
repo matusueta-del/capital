@@ -200,7 +200,7 @@ function render() {
         </label>
         <label>CUIT<input name="cuit" type="text" inputmode="numeric" pattern="[0-9]*" value="${digitsOnly(c.cuit)}"></label>
         <label>Número de cheque<input name="number" type="text" inputmode="numeric" pattern="[0-9]*" value="${digitsOnly(c.number)}"></label>
-        <label>Banco<input name="bank" value="${esc(c.bank)}"></label>
+        <label>Banco<select name="bank">${bankOptions(c.bank)}</select></label>
         <label>Importe nominal
           <input name="amount" type="text" inputmode="decimal" required value="${c.amount??''}">
         </label>
@@ -950,7 +950,73 @@ collect = async function(ids) {
   await originalCollect(ids);
 };
 
+// Bancos de la nómina del BCRA, agosto de 2026.
+const banks = [
+  ["007", "Galicia"],
+  ["011", "Banco Nación"],
+  ["014", "Banco Provincia de Buenos Aires"],
+  ["015", "ICBC"],
+  ["016", "Citibank"],
+  ["017", "BBVA"],
+  ["020", "Bancor"],
+  ["027", "Supervielle"],
+  ["029", "Banco Ciudad"],
+  ["034", "Banco Patagonia"],
+  ["044", "Banco Hipotecario"],
+  ["045", "Banco de San Juan"],
+  ["065", "Banco Municipal de Rosario"],
+  ["072", "Santander"],
+  ["083", "Banco del Chubut"],
+  ["086", "Banco de Santa Cruz"],
+  ["093", "Banco de La Pampa"],
+  ["094", "Banco de Corrientes"],
+  ["097", "Banco Provincia del Neuquén"],
+  ["131", "Bank of China"],
+  ["143", "Brubank"],
+  ["147", "Bibank"],
+  ["165", "JPMorgan Chase Bank"],
+  ["191", "Banco Credicoop"],
+  ["198", "Banco de Valores"],
+  ["247", "Banco Roela"],
+  ["254", "Banco Mariva"],
+  ["266", "BNP Paribas"],
+  ["268", "Banco Provincia de Tierra del Fuego"],
+  ["269", "Banco República Oriental del Uruguay"],
+  ["277", "Banco Sáenz"],
+  ["281", "Banco Meridian"],
+  ["285", "Banco Macro"],
+  ["299", "Banco Comafi"],
+  ["300", "BICE"],
+  ["301", "Banco Piano"],
+  ["305", "Banco Julio"],
+  ["309", "Banco Rioja"],
+  ["310", "Banco del Sol"],
+  ["311", "Nuevo Banco del Chaco"],
+  ["312", "Banco VOII"],
+  ["315", "Banco de Formosa"],
+  ["319", "Banco CMF"],
+  ["321", "Banco de Santiago del Estero"],
+  ["322", "Banco Industrial (BIND)"],
+  ["330", "Nuevo Banco de Santa Fe"],
+  ["331", "Banco Cetelem"],
+  ["332", "Banco de Servicios Financieros Carrefour"],
+  ["338", "Banco de Servicios y Transacciones"],
+  ["339", "RCI Banque"],
+  ["340", "BACS"],
+  ["341", "Banco Masventas"],
+  ["384", "Ualá Bank"],
+  ["386", "Nuevo Banco de Entre Ríos"],
+  ["389", "Banco Columbia"],
+  ["426", "Banco Bica"],
+  ["431", "Banco Coinag"],
+  ["432", "Banco de Comercio"],
+  ["435", "Banco Sucrédito Regional"],
+  ["448", "Banco Dino"],
+].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+
 const banksWithLogos = [
+  ['015', 'icbc', 'ICBC', /^icbc argentina$/],
+
   ['007', 'galicia', 'Banco Galicia', /^galicia(?: y (?:buenos aires|bs as))?$/],
   ['011', 'nacion', 'Banco Nación', /^(?:la )?nacion(?: argentina)?$/],
   ['014', 'provincia', 'Banco Provincia', /^provincia(?: de buenos aires)?$/],
@@ -958,20 +1024,44 @@ const banksWithLogos = [
   ['027', 'supervielle', 'Banco Supervielle', /^supervielle$/],
   ['029', 'ciudad', 'Banco Ciudad', /^ciudad(?: de buenos aires)?$/],
   ['034', 'patagonia', 'Banco Patagonia', /^patagonia$/],
-  [null, 'bapro-pampa', 'Banco de La Pampa', /^la pampa$/],
+  ['093', 'bapro-pampa', 'Banco de La Pampa', /^la pampa$/],
   ['072', 'santander', 'Santander', /^santander(?: rio| argentina)?$/],
   ['285', 'macro', 'Banco Macro', /^macro$/],
   ['299', 'comafi', 'Banco Comafi', /^comafi$/]
 ];
 
-function bankLogo(bank) {
-  const name = String(bank ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+function normalizeBank(bank) {
+  return String(bank ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     .replace(/^banco (?:de )?/, '')
     .replace(/ (?:s a( u)?|sau?)$/, '').trim();
+}
+
+function bankCode(bank) {
+  const name = normalizeBank(bank);
+  if (!name) return '';
   const code = /^\d{1,5}$/.test(name) ? String(Number(name)).padStart(3, '0') : '';
-  const match = banksWithLogos.find(([number, , , alias]) =>
-    number === code || alias.test(name));
+  const canonical = banks.find(([number, label]) => number === code || normalizeBank(label) === name);
+  if (canonical) return canonical[0];
+  if (/^industrial and commercial bank of china(?: argentina)?$/.test(name)) return '015';
+  return banksWithLogos.find(([, , , alias]) => alias.test(name))?.[0] ?? '';
+}
+
+function bankOptions(savedBank) {
+  const current = String(savedBank ?? '').trim();
+  const code = bankCode(current);
+  const legacy = current && !code
+    ? `<option value="${esc(current)}" selected>${esc(current)} (guardado)</option>`
+    : '';
+  return '<option value="">Seleccionar banco</option>' + legacy +
+    banks.map(([number, label]) =>
+      `<option value="${esc(label)}"${number === code ? ' selected' : ''}>${esc(label)} · ${number}</option>`
+    ).join('');
+}
+
+function bankLogo(bank) {
+  const code = bankCode(bank);
+  const match = banksWithLogos.find(([number]) => number === code);
   if (!match) return '';
   const [, file, label] = match;
   return `<img class="bank-logo" src="./bank-${file}.png" alt="${label}" width="24" height="24">`;
