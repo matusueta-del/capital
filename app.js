@@ -9,6 +9,13 @@ const money = n => Number(n).toLocaleString('es-AR', {
 });
 const digitsOnly = value => String(value ?? '').replace(/[^0-9]/g, '');
 const round = n => Math.round(n * 100) / 100;
+
+function matchesCheckAmount(amount, queryDigits) {
+  if (!queryDigits) return false;
+  const [whole, cents] = money(amount).split(',');
+  const wholeDigits = digitsOnly(whole);
+  return queryDigits === wholeDigits || queryDigits === wholeDigits + cents;
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso = d => d.toISOString().slice(0,10);
@@ -157,7 +164,7 @@ function render() {
       : state.checks.slice().sort((a,b)=>b.due.localeCompare(a.due));
 
     main.innerHTML = `<h2>${tab}</h2>
-      <input id="search" placeholder="Buscar operación, librador o CUIT">
+      <input id="search" placeholder="Buscar cheque, librador, CUIT o importe">
       <div id="records"></div>`;
 
     function show() {
@@ -1082,7 +1089,8 @@ render = function() {
     const records = document.querySelector('#records');
 
     const show = () => {
-      const q = search.value.toLowerCase();
+      const q = search.value.trim().toLowerCase();
+      const amountQuery = /^[\d.,$\s]+$/.test(q) ? digitsOnly(q) : '';
 
       records.innerHTML = state.checks.slice()
         .sort((a,b)=>{
@@ -1094,7 +1102,7 @@ render = function() {
 })
         .filter(c=>
           [c.name,c.number,c.cuit,status(c)]
-          .join(' ').toLowerCase().includes(q)
+          .join(' ').toLowerCase().includes(q) || matchesCheckAmount(c.amount, amountQuery)
         ).map(c=>`
           <section>
             <div class="check-card-top"><small>${esc(status(c))}</small>${bankLogo(c.bank)}</div>
