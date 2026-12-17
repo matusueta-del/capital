@@ -406,19 +406,20 @@ nav button.active {
 .capital-header {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 9.72px;
   font-family: system-ui, sans-serif;
 }
 
 .capital-header .capital-brand {
   display: grid;
-  gap: 5px;
+  gap: 5.4px;
   inline-size: max-content;
 }
 
 .capital-header .capital-brand h1 {
   font-family: inherit;
-  font-size: clamp(20px, 2vw, 27px);
+  font-size: clamp(21.6px, 2.16vw, 29.16px);
   font-weight: 900;
   line-height: 1.04;
   letter-spacing: -.035em;
@@ -429,7 +430,7 @@ nav button.active {
   display: flex;
   justify-content: space-between;
   inline-size: 100%;
-  font-size: 8px;
+  font-size: 8.64px;
   font-weight: 400;
   letter-spacing: 0;
   white-space: pre;
@@ -442,8 +443,8 @@ nav button.active {
 
 .brand-logo {
   flex: none;
-  width: 38px;
-  height: 47px;
+  width: 41.04px;
+  height: 50.76px;
   object-fit: contain;
 }
 
