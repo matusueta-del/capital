@@ -280,12 +280,18 @@ hr {
 /* CAPITAL MIDNIGHT */
 
 :root {
-  --bg: #09090b;
-  --panel: #202024;
-  --gold: #ffffff;
-  --green: #30d158;
-  --muted: #98989f;
-  --border: #38383d;
+  --bg: #101c20;
+  --panel: #17292e;
+  --gold: #edf7f6;
+  --green: #85ded0;
+  --muted: #a5bdc0;
+  --border: #2a4146;
+  --input-bg: #14252a;
+  --nav-bg: #14252a;
+  --nav-selected: #24413f;
+  --header-bg: linear-gradient(108deg, #134049, #1b2a30);
+  --action-bg: #83dacc;
+  --action-text: #102923;
 }
 
 body {
@@ -392,8 +398,7 @@ nav button.active {
 /* CAPITTAL MIDNIGHT FINAL */
 
 :root {
-  --blue: #58b9dc;
-  --green: #58b9dc;
+  --blue: #85ded0;
 }
 
 .positive,
@@ -669,15 +674,20 @@ section > .movement-amount .bank-logo {
 }
 
 :root[data-capital-theme="light"] {
-  --bg: #f2f5f7;
+  --bg: #f5f7f8;
   --panel: #fff;
-  --gold: #192c3a;
+  --gold: #172831;
   --green: #176747;
-  --blue: #17627e;
-  --muted: #566673;
-  --border: #cad5dc;
+  --blue: #315b72;
+  --muted: #4d626f;
+  --border: #d8e0e5;
   --input-bg: #f7fafb;
-  --primary-bg: #dceaf0;
+  --primary-bg: #edf2f5;
+  --nav-bg: #e9eef0;
+  --nav-selected: #dce7ec;
+  --header-bg: #e9eef0;
+  --action-bg: #243d4b;
+  --action-text: #fff;
 }
 
 :root[data-capital-theme="light"] body {
@@ -708,7 +718,7 @@ section > .movement-amount .bank-logo {
 }
 
 :root[data-capital-theme="light"] nav {
-  background: #fffffff4;
+  background: var(--nav-bg);
   border-color: var(--border);
 }
 
@@ -718,9 +728,9 @@ section > .movement-amount .bank-logo {
 }
 
 :root[data-capital-theme="light"] nav button.active {
-  background: #e0edf3;
+  background: var(--nav-selected);
   color: var(--blue);
-  --nav-icon-bg: #e0edf3;
+  --nav-icon-bg: var(--nav-selected);
 }
 
 :root[data-capital-theme="light"] .capital-settings-actions button {
@@ -744,3 +754,59 @@ section > .movement-amount .bank-logo {
 :root[data-capital-theme="light"] .lock-center p { color: var(--muted); }
 :root[data-capital-theme="light"] #capital-auth-message { color: #aa3034; }
 :root[data-capital-theme="light"] ::selection { background: #dceaf0; color: #192c3a; }
+
+
+/* Encabezado y superficies de Inicio y Cartera */
+html body {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 2px);
+  color: var(--gold);
+}
+
+.capital-header {
+  background: var(--header-bg);
+  border-radius: 10px;
+  padding: 1px 10px;
+  margin-bottom: 10px;
+}
+
+:root[data-capital-theme="light"] .capital-header {
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.capital-header .capital-brand h1 {
+  color: var(--gold);
+}
+
+:is(section, #calc, #preview section, .attention) {
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+:is(input, select, .report-date-control) {
+  background-color: var(--input-bg);
+  border-color: var(--border);
+  color: var(--gold);
+}
+
+nav {
+  background: var(--nav-bg);
+  border-color: var(--border);
+}
+
+nav button {
+  color: var(--muted);
+  --nav-icon-bg: var(--nav-bg);
+}
+
+nav button.active {
+  background: var(--nav-selected);
+  --nav-icon-bg: var(--nav-selected);
+}
+
+:root #main > button[data-tab="Nuevo"],
+:root #confirmCollect,
+:root #records button[data-collect] {
+  background: var(--action-bg);
+  color: var(--action-text);
+}
