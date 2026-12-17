@@ -410,6 +410,7 @@ nav button.active {
 
 .capital-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 9px;
   font-family: system-ui, sans-serif;
