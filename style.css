@@ -766,8 +766,8 @@ html body {
 .capital-header {
   background: var(--header-bg);
   border-radius: 10px;
-  padding: 1px 10px;
-  margin-bottom: 10px;
+  padding: 5px 12px 12px;
+  margin-bottom: 16px;
 }
 
 :root[data-capital-theme="light"] .capital-header {
@@ -810,4 +810,16 @@ nav button.active {
 :root #records button[data-collect] {
   background: var(--action-bg);
   color: var(--action-text);
+}
+
+#main > .home-new-operation {
+  margin-bottom: 6px;
+}
+
+.home-available-balance > h2.positive {
+  color: #79df48;
+}
+
+:root[data-capital-theme="light"] .home-available-balance > h2.positive {
+  color: #397d22;
 }

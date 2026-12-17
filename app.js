@@ -140,10 +140,10 @@ function render() {
   const p = state.checks.filter(pending);
   if(tab==='Inicio') {
     main.innerHTML = `
-      <button data-tab="Nuevo">+ Nueva operación</button>
-      <section>
-        <small>DISPONIBLE PARA PRESTAR</small>
-        <h2 class="${availableTone(state.balance)}">${money(state.balance)}</h2>
+      <button class="home-new-operation" data-tab="Nuevo">+ Nueva operación</button>
+      <section class="home-available-balance">
+        <small>Disponible</small>
+        <h2 class="${Number(state.balance) === 0 ? '' : availableTone(state.balance)}">${money(state.balance)}</h2>
         ${loanSummary()}
       </section>
       ${card('Cheques en cartera',p.length)}

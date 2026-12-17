@@ -1,10 +1,10 @@
-const CACHE = 'capital-v50';
+const CACHE = 'capital-v51';
 
 const FILES = [
   './',
   './index.html',
-  './style.css?v=50',
-  './app.js?v=45',
+  './style.css?v=51',
+  './app.js?v=51',
   './daily-refresh.js',
   './auth.js?v=43',
   './manifest.json?v=43',
